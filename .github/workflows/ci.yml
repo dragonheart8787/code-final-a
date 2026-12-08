@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: ["dev/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Linux, GCC, Release (NDEBUG on, so tests must not depend on assert()).
+  # Warnings are errors here.
+  linux-gcc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show tool versions
+        run: |
+          g++ --version | head -1
+          cmake --version | head -1
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DECOSIM_WERROR=ON
+      - name: Build
+        run: cmake --build build -j 2
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  # Linux, GCC, Debug with AddressSanitizer + UndefinedBehaviorSanitizer
+  # (LeakSanitizer is part of ASan on Linux).
+  linux-sanitizers:
+    runs-on: ubuntu-latest
+    env:
+      ASAN_OPTIONS: detect_leaks=1
+      UBSAN_OPTIONS: print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DECOSIM_SANITIZE=ON -DECOSIM_WERROR=ON
+      - name: Build
+        run: cmake --build build -j 2
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  # Windows, MSVC, Release. Golden hashes must match the Linux values.
+  windows-msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
