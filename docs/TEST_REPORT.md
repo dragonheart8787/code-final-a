@@ -1,0 +1,455 @@
+# 測試報告
+
+以下都是實際執行的輸出。本機路徑替換成 `<build>`。C 程式、測試與 CMake 設定對應 commit `f0f662dc710a3026208db05a416d30a4650e8cba`，之後沒有變動。
+
+本機環境：Ubuntu 24.04、GCC 13.3.0、CMake 3.28.3、ncurses 6.4。
+
+## 編譯警告
+
+旗標：`-Wall -Wextra -Wpedantic -Wshadow -Wconversion`。
+
+| 建置 | 編譯警告 |
+|---|---|
+| GCC | 0 |
+| GCC + ASan/UBSan | 0 |
+| Clang | 0 |
+| GCC，`ECOSIM_WITH_CURSES=OFF` | 0 |
+
+## CTest
+
+### GCC
+
+```text
+Internal ctest changing into directory: <build>
+Test project <build>
+    Start 1: test_timing
+1/4 Test #1: test_timing ......................   Passed    0.21 sec
+    Start 2: test_strategy
+2/4 Test #2: test_strategy ....................   Passed    0.60 sec
+    Start 3: test_input
+3/4 Test #3: test_input .......................   Passed    0.00 sec
+    Start 4: test_stress
+4/4 Test #4: test_stress ......................   Passed    1.11 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   1.92 sec
+```
+
+### GCC + ASan/UBSan
+
+```text
+Internal ctest changing into directory: <build>
+Test project <build>
+    Start 1: test_timing
+1/4 Test #1: test_timing ......................   Passed    0.82 sec
+    Start 2: test_strategy
+2/4 Test #2: test_strategy ....................   Passed    1.75 sec
+    Start 3: test_input
+3/4 Test #3: test_input .......................   Passed    0.01 sec
+    Start 4: test_stress
+4/4 Test #4: test_stress ......................   Passed    4.70 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   7.29 sec
+```
+
+### Clang
+
+```text
+Internal ctest changing into directory: <build>
+Test project <build>
+    Start 1: test_timing
+1/4 Test #1: test_timing ......................   Passed    0.24 sec
+    Start 2: test_strategy
+2/4 Test #2: test_strategy ....................   Passed    0.68 sec
+    Start 3: test_input
+3/4 Test #3: test_input .......................   Passed    0.00 sec
+    Start 4: test_stress
+4/4 Test #4: test_stress ......................   Passed    1.40 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   2.32 sec
+```
+
+### 無 curses
+
+```text
+Internal ctest changing into directory: <build>
+Test project <build>
+    Start 1: test_timing
+1/4 Test #1: test_timing ......................   Passed    0.31 sec
+    Start 2: test_strategy
+2/4 Test #2: test_strategy ....................   Passed    0.58 sec
+    Start 3: test_input
+3/4 Test #3: test_input .......................   Passed    0.00 sec
+    Start 4: test_stress
+4/4 Test #4: test_stress ......................   Passed    1.16 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   2.05 sec
+```
+
+## 策略測試：修改前（舊規則，預期失敗）
+
+```text
+Internal ctest changing into directory: <build>
+Test project <build>
+    Start 2: test_strategy
+1/1 Test #2: test_strategy ....................***Failed    0.57 sec
+eating rate in a real turn: 0.5672
+FAIL tests/test_strategy.c:26  rate > 0.060 && rate < 0.085
+fourth-turn survival rate: 0.5672
+FAIL tests/test_strategy.c:48  rate > 0.060 && rate < 0.085
+test_strategy: 20002 checks, 2 failed
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.57 sec
+
+The following tests FAILED:
+	  2 - test_strategy (Failed)
+```
+
+## 反向檢查
+
+暫時修改常數後重新編譯並跑 CTest，之後以 `git checkout` 還原，還原後 4/4 通過。`FAIL` 行只保留前 4 行。
+
+### 繁殖週期 4 改成 3
+
+```text
+Test project <build>
+    Start 1: test_timing
+1/4 Test #1: test_timing ......................***Failed    0.33 sec
+FAIL tests/test_timing.c:203  s.turn == 12 && s.peak_producers == 8 && s.peak_total == 8 && s.peak_consumers == 0
+FAIL tests/test_timing.c:29  p == expected
+FAIL tests/test_timing.c:29  p == expected
+FAIL tests/test_timing.c:29  p == expected
+test_timing: 28069 checks, 1401 failed
+
+    Start 2: test_strategy
+2/4 Test #2: test_strategy ....................   Passed    0.69 sec
+    Start 3: test_input
+3/4 Test #3: test_input .......................   Passed    0.00 sec
+    Start 4: test_stress
+4/4 Test #4: test_stress ......................   Passed    1.13 sec
+
+75% tests passed, 1 tests failed out of 4
+
+Total Test time (real) =   2.15 sec
+
+The following tests FAILED:
+	  1 - test_timing (Failed)
+Errors while running CTest
+```
+
+### 飢餓上限 4 改成 5
+
+```text
+Test project <build>
+    Start 1: test_timing
+1/4 Test #1: test_timing ......................***Failed    0.21 sec
+FAIL tests/test_timing.c:196  s.turn == 4
+FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
+FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
+FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
+test_timing: 28069 checks, 202 failed
+
+    Start 2: test_strategy
+2/4 Test #2: test_strategy ....................***Failed    0.50 sec
+eating rate in a real turn: 0.0694
+fourth-turn survival rate: 0.0694
+test_strategy: 140012 checks, 18611 failed
+
+    Start 3: test_input
+3/4 Test #3: test_input .......................   Passed    0.00 sec
+    Start 4: test_stress
+4/4 Test #4: test_stress ......................***Failed    1.08 sec
+test_stress: 76860200 checks, 306988 failed
+
+
+25% tests passed, 3 tests failed out of 4
+
+Total Test time (real) =   1.79 sec
+
+The following tests FAILED:
+	  1 - test_timing (Failed)
+	  2 - test_strategy (Failed)
+	  4 - test_stress (Failed)
+Errors while running CTest
+```
+
+## 偽終端機實測（`scripts/pty_check.sh`）
+
+```text
+== 1. 26x80, status lines
+----- terminal 26 rows x 80 cols
+[paused]
+ 1| CCCC  * **  * *  ****** *    C  C    C        ***    **  *C**C        **  **|
+ 2|  C*  **  ***   * *C****  * **  CC       *    *C*     *  *   C  *      **  *CC|
+ 3|  **  * *** *      *CC*CC C*  *   *     C*   ***       *   CC  *** *     C   CC|
+ 4| * *  C* CC  * **   *C *C ** * *       *  **        C C     ** *****    **  C|
+ 5| ***** **         *      **** **      **        ***C   CC  C ******  * C   CC|
+ 6| CC    * *C** *   **      *   *    C   *    *    * *    *  C* CC****C *     CC|
+ 7|C  C      * * **  ***                   *  *     ** *  **   *C **  * * C C *C* *|
+ 8|    **  C  *  * * *   *    ****   C** **      **  ** C***   * * *     C    * ***|
+ 9|   * *  * *     CC****  ** *   * *   * **C     C   **        **  * *  * C   * *|
+10| C   * *** * *   CC **    ** **** *   ***C*C  C CCC  *    CC   * * * * C  CC  *|
+11| *C***    *C*  ** ***      ** * C    * ***C *       **      **** *        C** *|
+12|CCC   *  C *  *C ** ***     ** *C*    ** * *        **   * **** ** *  **C  * *C|
+13|*    * *C  C  C****  ** *   * *C **   ***         C   *C ** *** *  C*** ** * C|
+14| ** **** C     ****  C *   *   * *     ***C  * * *  C    **** * *   * * ***** C|
+15|   *  **** *     * C  C *    C  ** **   *  C*** **   C C ******* ** *C ****   CC|
+16|       ****C  C  **** *** *   C   ***  *C  ***  *   CC*  ** * *    *****  **|
+17| *****            *C   C* **      C**  C     * C   C    C ** *   **C**      *CC|
+18| ****   *          C   C ****C  C  C**       *C     * C **  **   C**C*     *|
+19|* *  * *      * C     ******     C*  * **   **C  *CC C C   *    ****      * **C|
+20|* ****     ** **C C   ** ** **  *  C **    * *C   *CC       *  *******   *  **|
+21|     * C * **   *   * ** ***    **CC        *C           *    *****     **  **|
+22|      C ** *C*  **  **    ***    ** C                *   *C   *** *  * **   *|
+23|    *   *****C   **C***   *   ** *  **      C     C*** *    * C****  *   * **|
+24|     * *           C  * **    ** *C        **    C*   *      C  ******   ***|
+25|Turn: 4  Producers (*): 623  Consumers (C): 173 [PAUSED]|
+26|q: quit   space: pause/resume   n: next step (while paused)|
+after n:
+Turn: 5  Producers (*): 575  Consumers (C): 205 [PAUSED]
+after i (ignored at 26 rows):
+Turn: 5  Producers (*): 575  Consumers (C): 205 [PAUSED]
+EXIT=0
+== 2. 24x80, full map of producers (bottom-right cell)
+----- terminal 24 rows x 80 cols
+map rows=24 full rows=24 producers drawn=1920 cell(23,79)="*"
+[after i]
+ 1|Information (paused)|
+ 2||
+ 3|Turn: 4|
+ 4|Producers (*): 1920|
+ 5|Consumers (C): 0|
+ 6|Seed: 1|
+ 7||
+ 8|i: back to map   q: quit|
+ 9||
+10||
+11||
+12||
+13||
+14||
+15||
+16||
+17||
+18||
+19||
+20||
+21||
+22||
+23||
+24||
+after i again:
+map rows=24 full rows=24 producers drawn=1920 cell(23,79)="*"
+== 3. 26x80, full map of producers
+----- terminal 26 rows x 80 cols
+map rows=24 full rows=24 producers drawn=1920 cell(23,79)="*"
+Turn: 4  Producers (*): 1920  Consumers (C): 0
+q: quit   space: pause/resume   n: next step (while paused)
+== 4. 24x80, ordinary run
+----- terminal 24 rows x 80 cols
+[paused map]
+ 1| CCCC  * **  * *  ****** *    C  C    C        ***    **  *C**C        **  **|
+ 2|  C*  **  ***   * *C****  * **  CC       *    *C*     *  *   C  *      **  *CC|
+ 3|  **  * *** *      *CC*CC C*  *   *     C*   ***       *   CC  *** *     C   CC|
+ 4| * *  C* CC  * **   *C *C ** * *       *  **        C C     ** *****    **  C|
+ 5| ***** **         *      **** **      **        ***C   CC  C ******  * C   CC|
+ 6| CC    * *C** *   **      *   *    C   *    *    * *    *  C* CC****C *     CC|
+ 7|C  C      * * **  ***                   *  *     ** *  **   *C **  * * C C *C* *|
+ 8|    **  C  *  * * *   *    ****   C** **      **  ** C***   * * *     C    * ***|
+ 9|   * *  * *     CC****  ** *   * *   * **C     C   **        **  * *  * C   * *|
+10| C   * *** * *   CC **    ** **** *   ***C*C  C CCC  *    CC   * * * * C  CC  *|
+11| *C***    *C*  ** ***      ** * C    * ***C *       **      **** *        C** *|
+12|CCC   *  C *  *C ** ***     ** *C*    ** * *        **   * **** ** *  **C  * *C|
+13|*    * *C  C  C****  ** *   * *C **   ***         C   *C ** *** *  C*** ** * C|
+14| ** **** C     ****  C *   *   * *     ***C  * * *  C    **** * *   * * ***** C|
+15|   *  **** *     * C  C *    C  ** **   *  C*** **   C C ******* ** *C ****   CC|
+16|       ****C  C  **** *** *   C   ***  *C  ***  *   CC*  ** * *    *****  **|
+17| *****            *C   C* **      C**  C     * C   C    C ** *   **C**      *CC|
+18| ****   *          C   C ****C  C  C**       *C     * C **  **   C**C*     *|
+19|* *  * *      * C     ******     C*  * **   **C  *CC C C   *    ****      * **C|
+20|* ****     ** **C C   ** ** **  *  C **    * *C   *CC       *  *******   *  **|
+21|     * C * **   *   * ** ***    **CC        *C           *    *****     **  **|
+22|      C ** *C*  **  **    ***    ** C                *   *C   *** *  * **   *|
+23|    *   *****C   **C***   *   ** *  **      C     C*** *    * C****  *   * **|
+24|     * *           C  * **    ** *C        **    C*   *      C  ******   ***|
+== 5. extinction, restart, quit (24x80)
+----- terminal 24 rows x 80 cols
+[result]
+ 1|All organisms are extinct.|
+ 2||
+ 3|Extinction turn: 4|
+ 4|Peak total population: 5|
+ 5|Peak producers: 0|
+ 6|Peak consumers: 5|
+ 7|Seed: 1|
+ 8||
+ 9|r: restart with the same initial counts   q: quit|
+10||
+11||
+12||
+13||
+14||
+15||
+16||
+17||
+18||
+19||
+20||
+21||
+22||
+23||
+24||
+after r, map consumers=5
+[result again]
+ 1|All organisms are extinct.|
+ 2||
+ 3|Extinction turn: 4|
+ 4|Peak total population: 5|
+ 5|Peak producers: 0|
+ 6|Peak consumers: 5|
+ 7|Seed: 1|
+ 8||
+ 9|r: restart with the same initial counts   q: quit|
+10||
+11||
+12||
+13||
+14||
+15||
+16||
+17||
+18||
+19||
+20||
+21||
+22||
+23||
+24||
+EXIT=0
+== 6. too small
+----- terminal 23 rows x 80 cols
+[80x23]
+ 1|Please resize terminal to at least 80x24.|
+ 2||
+ 3||
+ 4||
+ 5||
+ 6||
+ 7||
+ 8||
+ 9||
+10||
+11||
+12||
+13||
+14||
+15||
+16||
+17||
+18||
+19||
+20||
+21||
+22||
+23||
+----- terminal 24 rows x 79 cols
+[79x24]
+ 1|Please resize terminal to at least 80x24.|
+ 2||
+ 3||
+ 4||
+ 5||
+ 6||
+ 7||
+ 8||
+ 9||
+10||
+11||
+12||
+13||
+14||
+15||
+16||
+17||
+18||
+19||
+20||
+21||
+22||
+23||
+24||
+== 7. bad input, then EOF
+----- terminal 24 rows x 80 cols
+[input]
+ 1|請輸入生產者與消費者數量（例如 100 20；總數最多 1920）：|
+ 2|4294967301 10|
+ 3|輸入錯誤：總數不可超過 1920。（第 1/5 次）|
+ 4|請輸入生產者與消費者數量（例如 100 20；總數最多 1920）：|
+ 5|abc|
+ 6|輸入錯誤：請輸入兩個整數。（第 2/5 次）|
+ 7|請輸入生產者與消費者數量（例如 100 20；總數最多 1920）：|
+ 8|沒有輸入，程式結束。|
+ 9|EXIT=1|
+10||
+11||
+12||
+13||
+14||
+15||
+16||
+17||
+18||
+19||
+20||
+21||
+22||
+23||
+24||
+```
+
+### 右下角寫入探針（24×80）
+
+```text
+size 24x80 mvaddch=ERR mvinsch=OK
+```
+
+## 網頁版（`scripts/web_check.js`，Chromium）
+
+```text
+PASS  持續模擬模式預設關閉
+PASS  輸入 0/0 維持 0/0  -> [0,0,0,0]
+PASS  手動開啟持續模式仍會各補 20  -> [20,20,0,0]
+PASS  繁殖說明統一為第 4 回合
+PASS  基本版不顯示屍體圖例
+PASS  基本版消費者第 4 回合死亡且不留屍體  -> [0,0,0,0]
+PASS  擴充版顯示屍體圖例
+PASS  第 3 回合消費者仍活著  -> [0,100,0,0]
+PASS  第 4 回合死亡並留下屍體  -> [0,0,0,100]
+PASS  100 個屍體都畫出淡灰色符號  -> 100
+PASS  屍體到期後消失  -> [0,0,0,0]
+PASS  沒有 JavaScript 錯誤  -> []
+failed: 0
+```
+
+### 同一腳本跑原始網頁（`teammate` 的 `index.html`）
+
+原始檔有 5 項 FAIL：持續模式預設關閉、0/0 維持 0/0、第 4 回合文字、屍體圖例、屍體繪製。
+
+## 未驗證
+
+- Windows + PDCurses 的介面編譯與執行。
+- macOS。
+- 真人在實體終端機上操作（只用 tmux 偽終端機）。
+- 執行中調整終端機大小。
+- 手機瀏覽器與 Chromium 以外的瀏覽器。
+- 長時間執行的記憶體使用量。

@@ -21,7 +21,7 @@ jobs:
           - name: curses + ASan/UBSan
             flags: "-DECOSIM_SANITIZE=ON"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo apt-get update && sudo apt-get install -y libncurses-dev
       - run: cmake -S . -B build ${{ matrix.flags }}
       - run: cmake --build build
@@ -33,7 +33,7 @@ jobs:
     name: Windows (core and tests, no curses)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: cmake -S . -B build -DECOSIM_WITH_CURSES=OFF
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
