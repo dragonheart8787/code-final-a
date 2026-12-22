@@ -79,6 +79,7 @@ Windows 搭配 PDCurses 編譯介面程式**尚未驗證**；CI 在 Windows 只�
 
 ## 文件
 
+- [強制規格對照表](docs/REQUIREMENTS.md)
 - [規則假設與已知限制](docs/ASSUMPTIONS.md)
 - [測試報告](docs/TEST_REPORT.md)
 - [開發紀錄](docs/DEVELOPMENT_LOG.md)
