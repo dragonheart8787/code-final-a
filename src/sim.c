@@ -1,0 +1,141 @@
+#include "sim.h"
+
+#include <string.h>
+
+/* 八個方向，編號順序：
+ *   0 1 2
+ *   7 X 3
+ *   6 5 4
+ */
+static const int dy[8] = {-1, -1, -1, 0, 1, 1, 1, 0};
+static const int dx[8] = {-1, 0, 1, 1, 1, 0, -1, -1};
+
+/* splitmix64：短小的亂數產生器。不用 rand() 是為了讓同一個種子
+ * 在 Linux 和 Windows 得到相同結果。 */
+int world_random(World *world, int n) {
+    uint64_t z = (world->rng += 0x9E3779B97F4A7C15ULL);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+    z ^= z >> 31;
+    return (int)(z % (uint64_t)n);
+}
+
+void world_clear(World *world, uint64_t seed) {
+    memset(world->cell, 0, sizeof world->cell);
+    world->rng = seed;
+}
+
+int world_populate(World *world, int producers, int consumers) {
+    if (producers < 0 || consumers < 0 || producers > MAP_CELLS ||
+        consumers > MAP_CELLS - producers)
+        return 0;
+    memset(world->cell, 0, sizeof world->cell);
+    int positions[MAP_CELLS];
+    for (int i = 0; i < MAP_CELLS; i++) positions[i] = i;
+    /* Fisher-Yates 洗牌，避免重複放在同一格。 */
+    for (int i = MAP_CELLS - 1; i > 0; i--) {
+        int j = world_random(world, i + 1);
+        int temp = positions[i];
+        positions[i] = positions[j];
+        positions[j] = temp;
+    }
+    for (int i = 0; i < producers + consumers; i++) {
+        int p = positions[i];
+        world->cell[p / MAP_COLS][p % MAP_COLS].kind = i < producers ? PRODUCER : CONSUMER;
+    }
+    return 1;
+}
+
+void world_count(const World *world, int *producers, int *consumers) {
+    *producers = 0;
+    *consumers = 0;
+    for (int y = 0; y < MAP_ROWS; y++)
+        for (int x = 0; x < MAP_COLS; x++) {
+            if (world->cell[y][x].kind == PRODUCER) (*producers)++;
+            if (world->cell[y][x].kind == CONSUMER) (*consumers)++;
+        }
+}
+
+/* 從周圍符合條件的位置中隨機挑選一格；超出邊界不允許。 */
+static int neighbor(World *world, int y, int x, Kind kind, int *ny, int *nx) {
+    int candidates[8], count = 0;
+    for (int d = 0; d < 8; d++) {
+        int yy = y + dy[d], xx = x + dx[d];
+        if (yy >= 0 && yy < MAP_ROWS && xx >= 0 && xx < MAP_COLS &&
+            world->cell[yy][xx].kind == kind)
+            candidates[count++] = d;
+    }
+    if (!count) return 0;
+    int d = candidates[world_random(world, count)];
+    *ny = y + dy[d];
+    *nx = x + dx[d];
+    return 1;
+}
+
+static void update_producer(World *world, int y, int x) {
+    Cell *current = &world->cell[y][x];
+    Cell animal = *current;
+    animal.acted = 1;
+    int ny, nx;
+    /* 第 4 回合起嘗試繁殖；沒空間就保留資格，下一回合繼續嘗試。 */
+    if (animal.age >= PRODUCER_BREED_TURN - 1) {
+        if (neighbor(world, y, x, EMPTY, &ny, &nx)) {
+            animal.age = 0;
+            world->cell[ny][nx] = (Cell){PRODUCER, 0, 0, 1};
+        }
+        *current = animal;
+    } else {
+        animal.age++;
+        if (neighbor(world, y, x, EMPTY, &ny, &nx)) {
+            world->cell[ny][nx] = animal;
+            *current = (Cell){0};
+        } else {
+            *current = animal;
+        }
+    }
+}
+
+static void update_consumer(World *world, int y, int x) {
+    Cell *current = &world->cell[y][x];
+    Cell animal = *current;
+    animal.acted = 1;
+    int ny, nx;
+    /* 有鄰近生產者時吃掉一個，否則移動到空格。 */
+    if (neighbor(world, y, x, PRODUCER, &ny, &nx)) {
+        animal.hungry = 0;
+        world->cell[ny][nx] = animal;
+        *current = (Cell){0};
+        int by, bx;
+        if (neighbor(world, ny, nx, EMPTY, &by, &bx))
+            world->cell[by][bx] = (Cell){CONSUMER, 0, 0, 1};
+    } else if (animal.hungry >= CONSUMER_STARVE_TURN - 1) {
+        *current = (Cell){0};
+    } else {
+        animal.hungry++;
+        if (neighbor(world, y, x, EMPTY, &ny, &nx)) {
+            world->cell[ny][nx] = animal;
+            *current = (Cell){0};
+        } else {
+            *current = animal;
+        }
+    }
+}
+
+void world_update(World *world) {
+    for (int y = 0; y < MAP_ROWS; y++)
+        for (int x = 0; x < MAP_COLS; x++) world->cell[y][x].acted = 0;
+
+    /* 先處理全部生產者，再處理全部消費者。新生個體下一回合才行動。 */
+    for (int kind = PRODUCER; kind <= CONSUMER; kind++) {
+        for (int y = 0; y < MAP_ROWS; y++) {
+            for (int x = 0; x < MAP_COLS; x++) {
+                const Cell *current = &world->cell[y][x];
+                if (current->kind != (Kind)kind || current->acted) continue;
+                if (kind == PRODUCER)
+                    update_producer(world, y, x);
+                else
+                    update_consumer(world, y, x);
+            }
+        }
+    }
+}

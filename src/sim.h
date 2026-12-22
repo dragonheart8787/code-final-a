@@ -1,0 +1,42 @@
+/* 生態系規則。這個檔案和 sim.c 不使用 curses，可以單獨編譯與測試。 */
+#ifndef ECOSIM_SIM_H
+#define ECOSIM_SIM_H
+
+#include <stdint.h>
+
+#define MAP_ROWS 24
+#define MAP_COLS 80 /* 不叫 COLS：curses 已經有一個叫 COLS 的變數。 */
+#define MAP_CELLS (MAP_ROWS * MAP_COLS)
+
+#define PRODUCER_BREED_TURN 4  /* 生產者在第幾個回合嘗試繁殖 */
+#define CONSUMER_STARVE_TURN 4 /* 消費者第幾個回合仍沒吃到就死亡 */
+
+typedef enum { EMPTY, PRODUCER, CONSUMER } Kind;
+
+typedef struct {
+    Kind kind;
+    int age;    /* 生產者距離上次繁殖的回合數 */
+    int hungry; /* 消費者連續沒有吃到東西的回合數 */
+    int acted;  /* 本回合是否已經處理過 */
+} Cell;
+
+typedef struct {
+    Cell cell[MAP_ROWS][MAP_COLS]; /* 一格一個元素，所以一格最多一個生物 */
+    uint64_t rng;                  /* 亂數產生器狀態 */
+} World;
+
+/* 清空地圖並設定亂數種子。 */
+void world_clear(World *world, uint64_t seed);
+
+/* 隨機放置生物。數量不合法時回傳 0，地圖不變。亂數狀態會繼續沿用。 */
+int world_populate(World *world, int producers, int consumers);
+
+/* 前進一個時間單位。 */
+void world_update(World *world);
+
+void world_count(const World *world, int *producers, int *consumers);
+
+/* 回傳 0 到 n-1 的亂數（n 必須大於 0）。 */
+int world_random(World *world, int n);
+
+#endif
