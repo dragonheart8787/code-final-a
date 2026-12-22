@@ -36,7 +36,7 @@ if(ECOSIM_WITH_CURSES)
 endif()
 
 enable_testing()
-foreach(name test_timing test_strategy test_input)
+foreach(name test_timing test_strategy test_input test_stress)
   add_executable(${name} tests/${name}.c)
   target_link_libraries(${name} PRIVATE ecosim_core)
   add_test(NAME ${name} COMMAND ${name})
