@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [dev/fix-from-teammate]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: curses
+            flags: ""
+          - name: curses + ASan/UBSan
+            flags: "-DECOSIM_SANITIZE=ON"
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libncurses-dev
+      - run: cmake -S . -B build ${{ matrix.flags }}
+      - run: cmake --build build
+      - name: Check that the curses program was built
+        run: test -x build/ecosystem
+      - run: ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows (core and tests, no curses)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DECOSIM_WITH_CURSES=OFF
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
