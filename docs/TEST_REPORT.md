@@ -1,6 +1,6 @@
 # 測試報告
 
-以下都是實際執行的輸出。本機路徑替換成 `<build>`。C 程式、測試與 CMake 設定對應 commit `1f83eaedf3020dd5b559c6683901cffd17347465`，之後沒有變動。
+以下都是實際執行的輸出。本機路徑替換成 `<build>`。C 程式、測試與 CMake 設定對應 commit `aef8bb3e8ad429cee3667421b99deffe92c044c1`。本機 CTest 在只差 `cmake/Curses.cmake` MSVC 分支的前一版執行。
 
 本機環境：Ubuntu 24.04、GCC 13.3.0、CMake 3.28.3、ncurses 6.4。
 
@@ -23,17 +23,17 @@
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.29 sec
+1/4 Test #1: test_timing ......................   Passed    0.30 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.55 sec
+2/4 Test #2: test_strategy ....................   Passed    0.49 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.57 sec
+4/4 Test #4: test_stress ......................   Passed    1.49 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   2.43 sec
+Total Test time (real) =   2.29 sec
 ```
 
 ### GCC + ASan/UBSan
@@ -42,17 +42,17 @@ Total Test time (real) =   2.43 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.77 sec
+1/4 Test #1: test_timing ......................   Passed    0.87 sec
     Start 2: test_strategy
 2/4 Test #2: test_strategy ....................   Passed    1.53 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.01 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    4.83 sec
+4/4 Test #4: test_stress ......................   Passed    4.67 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   7.14 sec
+Total Test time (real) =   7.09 sec
 ```
 
 ### Clang
@@ -61,17 +61,17 @@ Total Test time (real) =   7.14 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.22 sec
+1/4 Test #1: test_timing ......................   Passed    0.26 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.45 sec
+2/4 Test #2: test_strategy ....................   Passed    0.42 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.53 sec
+4/4 Test #4: test_stress ......................   Passed    1.41 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   2.20 sec
+Total Test time (real) =   2.10 sec
 ```
 
 ### 無 curses
@@ -80,17 +80,17 @@ Total Test time (real) =   2.20 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.24 sec
+1/4 Test #1: test_timing ......................   Passed    0.28 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.50 sec
+2/4 Test #2: test_strategy ....................   Passed    0.51 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.49 sec
+4/4 Test #4: test_stress ......................   Passed    1.54 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   2.24 sec
+Total Test time (real) =   2.33 sec
 ```
 
 ## 策略測試：修改前（舊規則，預期失敗）
@@ -133,24 +133,24 @@ The following tests FAILED:
 ```text
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................***Failed    0.26 sec
-FAIL tests/test_timing.c:268  s.turn == 12 && s.peak_producers == 8 && s.peak_total == 8 && s.peak_consumers == 0
+1/4 Test #1: test_timing ......................***Failed    0.43 sec
+FAIL tests/test_timing.c:308  s.turn == 12 && s.peak_producers == 8 && s.peak_total == 8 && s.peak_consumers == 0
 FAIL tests/test_timing.c:29  p == expected
 FAIL tests/test_timing.c:29  p == expected
 FAIL tests/test_timing.c:29  p == expected
 origin empty after breeding turn: 0.8825
-test_timing: 29889 checks, 1401 failed
+test_timing: 38905 checks, 1401 failed
 
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.62 sec
+2/4 Test #2: test_strategy ....................   Passed    0.50 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.97 sec
+4/4 Test #4: test_stress ......................   Passed    1.76 sec
 
 75% tests passed, 1 tests failed out of 4
 
-Total Test time (real) =   2.86 sec
+Total Test time (real) =   2.71 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
@@ -162,16 +162,16 @@ Errors while running CTest
 ```text
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................***Failed    0.24 sec
-FAIL tests/test_timing.c:261  s.turn == 4
+1/4 Test #1: test_timing ......................***Failed    0.34 sec
+FAIL tests/test_timing.c:301  s.turn == 4
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 origin empty after breeding turn: 0.8825
-test_timing: 29889 checks, 202 failed
+test_timing: 38905 checks, 202 failed
 
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................***Failed    0.57 sec
+2/4 Test #2: test_strategy ....................***Failed    0.59 sec
 eating rate in a real turn: 0.0694
 fourth-turn survival rate: 0.0694
 test_strategy: 140012 checks, 18611 failed
@@ -179,18 +179,62 @@ test_strategy: 140012 checks, 18611 failed
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................***Failed    1.47 sec
+4/4 Test #4: test_stress ......................***Failed    1.53 sec
 test_stress: 76860200 checks, 297715 failed
 
 
 25% tests passed, 3 tests failed out of 4
 
-Total Test time (real) =   2.29 sec
+Total Test time (real) =   2.46 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
 	  2 - test_strategy (Failed)
 	  4 - test_stress (Failed)
+Errors while running CTest
+```
+
+### 方向編號：對調 0 與 2
+
+```text
+Test project <build>
+    Start 1: test_timing
+1/1 Test #1: test_timing ......................***Failed    0.32 sec
+origin empty after breeding turn: 0.8820
+FAIL tests/test_timing.c:111  layout[row][col] == d
+FAIL tests/test_timing.c:111  layout[row][col] == d
+test_timing: 38905 checks, 2 failed
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.32 sec
+
+The following tests FAILED:
+	  1 - test_timing (Failed)
+Errors while running CTest
+```
+
+### 新生者以親代移動前的位置繁殖
+
+```text
+Test project <build>
+    Start 1: test_timing
+1/1 Test #1: test_timing ......................***Failed    0.32 sec
+origin empty after breeding turn: 1.0000
+FAIL tests/test_timing.c:101  rate > 0.85 && rate < 0.90
+FAIL tests/test_timing.c:139  ady <= 1 && adx <= 1
+FAIL tests/test_timing.c:139  ady <= 1 && adx <= 1
+FAIL tests/test_timing.c:139  ady <= 1 && adx <= 1
+test_timing: 38905 checks, 1063 failed
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.32 sec
+
+The following tests FAILED:
+	  1 - test_timing (Failed)
 Errors while running CTest
 ```
 
@@ -434,6 +478,28 @@ EXIT=0
 size 24x80 mvaddch=ERR mvinsch=OK
 ```
 
+## Windows CI（MSVC）
+
+四個 job（Linux curses、Linux ASan/UBSan、Windows 核心、Windows 介面）都是 success，log 中沒有編譯警告。以下是「Windows (curses interface, PDCurses)」job 的 log 節錄：CTest、`dumpbin /dependents`、用錯誤參數啟動。
+
+```text
+Test project D:/a/code-final-a/code-final-a/build
+    Start 1: test_timing
+1/4 Test #1: test_timing ......................   Passed    0.12 sec
+    Start 2: test_strategy
+2/4 Test #2: test_strategy ....................   Passed    0.21 sec
+    Start 3: test_input
+3/4 Test #3: test_input .......................   Passed    0.01 sec
+    Start 4: test_stress
+4/4 Test #4: test_stress ......................   Passed    0.46 sec
+100% tests passed out of 4
+Total Test time (real) =   0.84 sec
+Dump of file build\Release\ecosystem.exe
+    USER32.dll
+    KERNEL32.dll
+用法：D:\a\code-final-a\code-final-a\build\Release\ecosystem.exe [亂數種子（0 以上的整數）]
+```
+
 ## 網頁版（`scripts/web_check.js`，Chromium）
 
 網頁版對應 commit `def896b0f86cab301758415885f8e573712820db`。
@@ -501,7 +567,9 @@ failed: 7
 
 ## 未驗證
 
-- Windows + PDCurses 的介面編譯與執行。
+- 介面在 Windows 上的實際行為（畫面、按鍵、中文顯示、視窗縮放、右下角那一格）。
+- 下載 artifact 後在另一台 Windows 電腦執行。
+- 同一種子在 Linux 與 Windows 的結果是否逐格相同。
 - macOS。
 - 真人在實體終端機上操作（只用 tmux 偽終端機）。
 - 執行中調整終端機大小。

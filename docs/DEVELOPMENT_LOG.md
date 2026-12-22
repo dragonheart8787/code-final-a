@@ -17,6 +17,8 @@
 | 10 | 生產者改為每回合先移動再繁殖；新增繁殖無空位的直接測試 |
 | 11 | 網頁版生產者改為和 C 版一致（養分加速規則不變） |
 | 12 | 新增強制規格對照表 `REQUIREMENTS.md` |
+| 13 | 新增方向編號與新生生產者位置的測試 |
+| 14 | Windows 用 PDCurses 3.9 靜態編譯介面，CI 上傳 `ecosim-windows` |
 
 ## 遇到的問題與決定
 
@@ -31,3 +33,8 @@
 - **因規則改變而修改的測試**：`newborn_producer_waits` 原本假設親代留在原位，
   改為檢查整張地圖上的生產者 `age` 都是 0。
 - **消費者繁殖不會失敗**：只記錄在 `ASSUMPTIONS.md`，沒有改規則。
+- **PDCurses**：作法參考 `dragonheart8787/code-final-b` 的 `cmake/Curses.cmake`（只讀取，沒有修改）。
+  下載內容的 SHA256 由 CI 上的 `URL_HASH` 檢查。
+- **Windows 相容**：新增 `console.c` 把主控台設為 UTF-8；PDCurses 下收到 `KEY_RESIZE` 時呼叫
+  `resize_term`。兩者都沒有在 Windows 主控台實際操作確認。
+- **MSVC D9025 警告**：PDCurses 原始碼同時拿到專案警告等級和 `/w`。改用 `/W0` 取代後，CI log 沒有編譯警告。

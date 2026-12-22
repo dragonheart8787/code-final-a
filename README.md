@@ -34,7 +34,34 @@ cc -std=c11 -Isrc src/ui.c src/sim.c src/input.c -lncurses -o ecosystem
 | `ECOSIM_WITH_CURSES` | `ON` | 關閉後只編譯核心與測試。找不到 curses 時也只編譯這兩部分 |
 | `ECOSIM_SANITIZE` | `OFF` | 開啟 AddressSanitizer 與 UBSan（GCC/Clang） |
 
-Windows 搭配 PDCurses 編譯介面程式**尚未驗證**；CI 在 Windows 只編譯核心與測試。
+Windows 上 CMake 會下載 PDCurses 3.9（固定 SHA256）並靜態編譯，第一次設定需要網路：
+
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+```
+
+產生的程式是 `build\Release\ecosystem.exe`。
+
+## Windows：下載現成的執行檔
+
+CI 會用 MSVC 建置 Windows 版，上傳成 artifact `ecosim-windows`。
+
+1. 登入 GitHub（下載 artifact 需要帳號）。
+2. 開啟本 repo 的 **Actions** 頁面，選 **CI**，點分支 `dev/fix-from-teammate` 最新一次成功的執行。
+3. 在頁面下方的 **Artifacts** 下載 `ecosim-windows`，解壓縮得到 `ecosystem.exe`。
+4. 在該資料夾開啟 PowerShell，執行：
+
+```powershell
+.\ecosystem.exe 42
+```
+
+`ecosystem.exe` 只相依 Windows 內建的 `USER32.dll` 與 `KERNEL32.dll`，不需要另外安裝 DLL。
+執行檔沒有簽章，Windows 可能跳出安全性警告。artifact 由 GitHub 保留有限天數（目前約 90 天），
+過期後需重新執行 CI。
+
+**介面在 Windows 上的實際行為尚未驗證**：CI 只確認能編譯、測試通過、程式可啟動並在參數錯誤時結束，
+沒有人在 Windows 主控台操作過畫面、按鍵、中文顯示或視窗縮放。
 
 ## 執行
 
@@ -45,6 +72,14 @@ Windows 搭配 PDCurses 編譯介面程式**尚未驗證**；CI 在 Windows 只�
 
 依提示輸入「生產者 消費者」兩個數量，例如 `100 20`，總和最多 1920。
 輸入錯誤會重新詢問，最多 5 次；遇到 EOF 直接結束。
+
+## 用數字種子重現
+
+執行時在後面加一個 0 以上的整數，例如 `./build/ecosystem 42` 或 `.\ecosystem.exe 42`。
+種子相同、輸入的兩個數量相同，每一回合的結果就相同（暫停和單步不影響結果；
+按 `r` 重新開始後的過程也會一樣）。沒給種子時用目前時間，程式會印出所用的種子，
+資訊面板和滅絕結果畫面也會顯示。
+不同作業系統之間設計上也應一致，但沒有實際比對過。
 
 ## 操作
 
@@ -73,6 +108,8 @@ Windows 搭配 PDCurses 編譯介面程式**尚未驗證**；CI 在 Windows 只�
 | `src/sim.c`、`src/sim.h` | 模擬規則（不使用 curses） |
 | `src/input.c`、`src/input.h` | 輸入檢查（不使用 curses） |
 | `src/ui.c` | curses 介面與主程式 |
+| `src/console.c`、`src/console.h` | Windows 主控台的 UTF-8 設定 |
+| `cmake/Curses.cmake` | 取得 curses（Windows 用 PDCurses） |
 | `tests/` | CTest 測試 |
 | `scripts/pty_check.sh` | 用 tmux 檢查不同終端機大小（需要 tmux） |
 | `scripts/web_check.js` | 用 Chromium 檢查網頁版（需要 playwright） |
