@@ -174,3 +174,20 @@ void stats_step(Stats *stats, World *world) {
     stats->turn++;
     record_peaks(stats, world);
 }
+
+/* 尚未實作（先讓測試失敗）。 */
+char world_symbol(const World *world, int y, int x) {
+    Kind kind = world->cell[y][x].kind;
+    return kind == PRODUCER ? '*' : kind == CONSUMER ? 'C' : ' ';
+}
+
+int world_add_random(World *world, Kind kind) {
+    (void)world;
+    (void)kind;
+    return 0;
+}
+
+int stats_add(Stats *stats, World *world, Kind kind) {
+    (void)stats;
+    return world_add_random(world, kind);
+}
