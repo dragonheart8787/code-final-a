@@ -39,6 +39,20 @@ void world_count(const World *world, int *producers, int *consumers);
 /* 消費者策略：選出 (y, x) 的消費者這回合的目標格。沒有合法格時回傳 0。 */
 int consumer_choose_target(World *world, int y, int x, int *ny, int *nx);
 
+/* 回合數與最大族群（以每回合結束時的數量計算）。 */
+typedef struct {
+    unsigned long turn;
+    int peak_producers;
+    int peak_consumers;
+    int peak_total;
+} Stats;
+
+/* 以目前地圖為第 0 回合，重新開始統計。 */
+void stats_reset(Stats *stats, const World *world);
+
+/* 前進一個時間單位並更新統計。 */
+void stats_step(Stats *stats, World *world);
+
 /* 回傳 0 到 n-1 的亂數（n 必須大於 0）。 */
 int world_random(World *world, int n);
 

@@ -157,3 +157,22 @@ void world_update(World *world) {
         }
     }
 }
+
+static void record_peaks(Stats *stats, const World *world) {
+    int producers, consumers;
+    world_count(world, &producers, &consumers);
+    if (producers > stats->peak_producers) stats->peak_producers = producers;
+    if (consumers > stats->peak_consumers) stats->peak_consumers = consumers;
+    if (producers + consumers > stats->peak_total) stats->peak_total = producers + consumers;
+}
+
+void stats_reset(Stats *stats, const World *world) {
+    *stats = (Stats){0, 0, 0, 0};
+    record_peaks(stats, world);
+}
+
+void stats_step(Stats *stats, World *world) {
+    world_update(world);
+    stats->turn++;
+    record_peaks(stats, world);
+}

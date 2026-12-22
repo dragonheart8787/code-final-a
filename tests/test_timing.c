@@ -180,7 +180,31 @@ static void populate_counts(void) {
     CHECK(!world_populate(&w, 0, -1));
 }
 
+/* 滅絕回合與最大族群。單一消費者：第 4 回合滅絕。
+ * 單一生產者 12 回合：最大族群 8。 */
+static void statistics(void) {
+    Stats s;
+    world_clear(&w, 5);
+    place(12, 40, CONSUMER, 0, 0);
+    stats_reset(&s, &w);
+    CHECK(s.turn == 0 && s.peak_total == 1 && s.peak_consumers == 1 && s.peak_producers == 0);
+    int p = 0, c = 1;
+    while (p + c > 0 && s.turn < 100) {
+        stats_step(&s, &w);
+        count(&p, &c);
+    }
+    CHECK(s.turn == 4);
+    CHECK(s.peak_total == 1 && s.peak_consumers == 1 && s.peak_producers == 0);
+
+    world_clear(&w, 5);
+    place(12, 40, PRODUCER, 0, 0);
+    stats_reset(&s, &w);
+    for (int turn = 0; turn < 12; turn++) stats_step(&s, &w);
+    CHECK(s.turn == 12 && s.peak_producers == 8 && s.peak_total == 8 && s.peak_consumers == 0);
+}
+
 int main(void) {
+    statistics();
     producer_breeds_every_fourth_turn();
     consumer_starves_on_fourth_turn();
     consumer_eats_on_fourth_turn_and_breeds(0, 0);
