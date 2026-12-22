@@ -1,4 +1,15 @@
-# 小小生態系
+# 小小生態系（Project A，接手組員版本）
+
+> **本分支（`dev/fix-from-teammate`）是獨立於 `dev/classic` 的另一條開發路線，兩者沒有共同歷史。**
+>
+> - 來源 repo：<https://github.com/anne051925-create/ecosystem-simulation>
+> - 原作者：Yun en（依原始 commit 的作者欄位）
+> - 接手起點 commit：`04bc9e6b80914591ddcbc1882534af755cfd5b3e`
+> - 原始程式 commit：`f93166ae31b9c85e8843b71ef53eb2a669640dcd`
+
+以下是原作者的說明。
+
+## 小小生態系
 
 生產者、消費者與分解者的互動模擬。網頁版包含族群統計、動態折線圖、瀕危提示、基本版與分解者擴充版，以及可切換的持續模擬模式。
 
