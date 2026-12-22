@@ -36,6 +36,9 @@ void world_update(World *world);
 
 void world_count(const World *world, int *producers, int *consumers);
 
+/* 消費者策略：選出 (y, x) 的消費者這回合的目標格。沒有合法格時回傳 0。 */
+int consumer_choose_target(World *world, int y, int x, int *ny, int *nx);
+
 /* 回傳 0 到 n-1 的亂數（n 必須大於 0）。 */
 int world_random(World *world, int n);
 

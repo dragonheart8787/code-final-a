@@ -95,13 +95,31 @@ static void update_producer(World *world, int y, int x) {
     }
 }
 
+/* 消費者策略只寫在這個函式，之後要改策略只動這裡。
+ * Classic：在 8 個鄰格中「空格或生產者」裡均勻隨機選一格。 */
+int consumer_choose_target(World *world, int y, int x, int *ny, int *nx) {
+    int candidates[8], count = 0;
+    for (int d = 0; d < 8; d++) {
+        int yy = y + dy[d], xx = x + dx[d];
+        if (yy >= 0 && yy < MAP_ROWS && xx >= 0 && xx < MAP_COLS &&
+            world->cell[yy][xx].kind != CONSUMER)
+            candidates[count++] = d;
+    }
+    if (!count) return 0;
+    int d = candidates[world_random(world, count)];
+    *ny = y + dy[d];
+    *nx = x + dx[d];
+    return 1;
+}
+
 static void update_consumer(World *world, int y, int x) {
     Cell *current = &world->cell[y][x];
     Cell animal = *current;
     animal.acted = 1;
     int ny, nx;
-    /* 有鄰近生產者時吃掉一個，否則移動到空格。 */
-    if (neighbor(world, y, x, PRODUCER, &ny, &nx)) {
+    int found = consumer_choose_target(world, y, x, &ny, &nx);
+    if (found && world->cell[ny][nx].kind == PRODUCER) {
+        /* 移到生產者的格子：吃掉牠，再嘗試繁殖。 */
         animal.hungry = 0;
         world->cell[ny][nx] = animal;
         *current = (Cell){0};
@@ -109,10 +127,10 @@ static void update_consumer(World *world, int y, int x) {
         if (neighbor(world, ny, nx, EMPTY, &by, &bx))
             world->cell[by][bx] = (Cell){CONSUMER, 0, 0, 1};
     } else if (animal.hungry >= CONSUMER_STARVE_TURN - 1) {
-        *current = (Cell){0};
+        *current = (Cell){0}; /* 第 4 回合也先選過目標，沒吃到才死。 */
     } else {
         animal.hungry++;
-        if (neighbor(world, y, x, EMPTY, &ny, &nx)) {
+        if (found) {
             world->cell[ny][nx] = animal;
             *current = (Cell){0};
         } else {
