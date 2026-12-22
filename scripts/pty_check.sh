@@ -8,7 +8,7 @@ echo 'set -g status off' > "$CONF"
 T() { tmux -L ecosim_check -f "$CONF" "$@"; }
 
 start() { # 寬 高
-    T kill-server 2>/dev/null
+    T kill-server 2>/dev/null; sleep 0.3
     T new-session -d -x "$1" -y "$2" "'$BIN' 1; echo EXIT=\$?; sleep 30"
     sleep 0.5
     echo "----- terminal $(T display -p '#{pane_height} rows x #{pane_width} cols')"
@@ -50,5 +50,47 @@ start 79 24; enter_counts "1 1"; sleep 0.5; screen "79x24"; keys q
 echo "== 7. bad input, then EOF"
 start 80 24; enter_counts "4294967301 10"; enter_counts "abc"; keys C-d; screen "input"
 
-T kill-server 2>/dev/null
+# 啟動後立刻暫停，再單步到指定回合（回合數從資訊面板讀，只用於 24 列）。
+pause_at() { # 回合
+    T send-keys Space; sleep 0.4; keys i
+    local turn
+    turn=$(T capture-pane -p | awk '/^Turn:/{print $2}')
+    keys i
+    while [ "$turn" -lt "$1" ]; do T send-keys n; sleep 0.1; turn=$((turn + 1)); done
+    sleep 0.5
+}
+drawn() { T capture-pane -p | head -24 | tr -cd "$1" | wc -c; }
+color_codes() { T capture-pane -p -e | grep -o $'\e\\[3[0-7]m' | sort -u | wc -l; }
+
+echo "== 8. 24x80, new symbols at turn 15"
+start 80 24; enter_counts "400 100"; pause_at 15
+screen "turn 15"
+echo "drawn: *=$(drawn '*') C=$(drawn C) !=$(drawn '!') @=$(drawn @)  color codes=$(color_codes)"
+keys i; screen "info panel"; keys q
+
+echo "== 9. 24x80, terminal without colors (TERM=vt100)"
+T kill-server 2>/dev/null; sleep 0.3
+T new-session -d -x 80 -y 24 "TERM=vt100 '$BIN' 1; sleep 30"; sleep 0.5
+enter_counts "400 100"; pause_at 15
+echo "drawn: *=$(drawn '*') C=$(drawn C) !=$(drawn '!') @=$(drawn @)  color codes=$(color_codes)"
+keys q
+
+echo "== 10. add keys (24x80)"
+start 80 24; enter_counts "1 0"; T send-keys Space; sleep 0.4
+keys i; T capture-pane -p | grep -E '^(Turn|Producers|Consumers)'; keys i
+keys p; keys p; keys c
+keys i; echo "after p p c:"; T capture-pane -p | grep -E '^(Turn|Producers|Consumers)'; keys q
+
+echo "== 11. full map: add is ignored (24x80)"
+start 80 24; enter_counts "960 960"; T send-keys Space; sleep 0.4
+keys i; T capture-pane -p | grep -E '^(Turn|Producers|Consumers)'; keys i
+echo "map occupied cells=$(( $(drawn '*') + $(drawn C) + $(drawn '!') + $(drawn @) ))"
+start 80 24; enter_counts "1920 0"; T send-keys Space; sleep 0.4
+keys p; screen "after p on a full map"; keys i; map_summary; keys q
+
+echo "== 12. 26x80, key line and MAP FULL"
+start 80 26; enter_counts "1920 0"; T send-keys Space; sleep 0.4
+keys c; T capture-pane -p | sed -n '25,26p'; keys q
+
+T kill-server 2>/dev/null; sleep 0.3
 rm -f "$CONF"
