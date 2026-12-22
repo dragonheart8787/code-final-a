@@ -53,6 +53,10 @@ void stats_reset(Stats *stats, const World *world);
 /* 前進一個時間單位並更新統計。 */
 void stats_step(Stats *stats, World *world);
 
+/* 在 (y, x) 周圍隨機一個空格放入新生的 kind。
+ * 沒有空格時回傳 0，地圖不變。 */
+int world_try_breed(World *world, int y, int x, Kind kind);
+
 /* 回傳 0 到 n-1 的亂數（n 必須大於 0）。 */
 int world_random(World *world, int n);
 

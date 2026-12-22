@@ -72,26 +72,31 @@ static int neighbor(World *world, int y, int x, Kind kind, int *ny, int *nx) {
     return 1;
 }
 
-static void update_producer(World *world, int y, int x) {
-    Cell *current = &world->cell[y][x];
-    Cell animal = *current;
-    animal.acted = 1;
+int world_try_breed(World *world, int y, int x, Kind kind) {
     int ny, nx;
-    /* 第 4 回合起嘗試繁殖；沒空間就保留資格，下一回合繼續嘗試。 */
+    if (!neighbor(world, y, x, EMPTY, &ny, &nx)) return 0;
+    world->cell[ny][nx] = (Cell){kind, 0, 0, 1}; /* acted=1：下一回合才行動 */
+    return 1;
+}
+
+static void update_producer(World *world, int y, int x) {
+    Cell animal = world->cell[y][x];
+    animal.acted = 1;
+
+    /* 每回合先移動（周圍沒有空格就留在原地）。 */
+    int ny, nx;
+    if (neighbor(world, y, x, EMPTY, &ny, &nx)) {
+        world->cell[y][x] = (Cell){0};
+        y = ny;
+        x = nx;
+    }
+    world->cell[y][x] = animal; /* 親代先佔好位置，新生者才不會蓋到牠 */
+
+    /* 移動後，第 4 回合起嘗試繁殖；沒空位就保留資格，下一回合再試。 */
     if (animal.age >= PRODUCER_BREED_TURN - 1) {
-        if (neighbor(world, y, x, EMPTY, &ny, &nx)) {
-            animal.age = 0;
-            world->cell[ny][nx] = (Cell){PRODUCER, 0, 0, 1};
-        }
-        *current = animal;
+        if (world_try_breed(world, y, x, PRODUCER)) world->cell[y][x].age = 0;
     } else {
-        animal.age++;
-        if (neighbor(world, y, x, EMPTY, &ny, &nx)) {
-            world->cell[ny][nx] = animal;
-            *current = (Cell){0};
-        } else {
-            *current = animal;
-        }
+        world->cell[y][x].age++;
     }
 }
 
@@ -123,9 +128,7 @@ static void update_consumer(World *world, int y, int x) {
         animal.hungry = 0;
         world->cell[ny][nx] = animal;
         *current = (Cell){0};
-        int by, bx;
-        if (neighbor(world, ny, nx, EMPTY, &by, &bx))
-            world->cell[by][bx] = (Cell){CONSUMER, 0, 0, 1};
+        world_try_breed(world, ny, nx, CONSUMER);
     } else if (animal.hungry >= CONSUMER_STARVE_TURN - 1) {
         *current = (Cell){0}; /* 第 4 回合也先選過目標，沒吃到才死。 */
     } else {

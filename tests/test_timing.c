@@ -76,11 +76,29 @@ static void newborn_producer_waits(void) {
         int p, c;
         count(&p, &c);
         CHECK(p == 2);
-        CHECK(w.cell[0][0].kind == PRODUCER && w.cell[0][0].age == 0);
-        for (int y = 0; y < 2; y++)
-            for (int x = 0; x < 2; x++)
+        /* 新生者若在出生回合行動，age 會變成 1。 */
+        for (int y = 0; y < MAP_ROWS; y++)
+            for (int x = 0; x < MAP_COLS; x++)
                 if (w.cell[y][x].kind == PRODUCER) CHECK(w.cell[y][x].age == 0);
     }
+}
+
+/* 繁殖回合也要先移動。親代移到 8 個鄰格之一，新生者再放到親代新位置
+ * 周圍 8 格之一（其中一格是原位），所以原位空著的機率是 7/8。 */
+static void producer_moves_before_breeding(void) {
+    int origin_empty = 0;
+    for (uint64_t seed = 0; seed < 2000; seed++) {
+        world_clear(&w, seed);
+        place(12, 40, PRODUCER, 3, 0);
+        world_update(&w);
+        int p, c;
+        count(&p, &c);
+        CHECK(p == 2);
+        if (w.cell[12][40].kind == EMPTY) origin_empty++;
+    }
+    double rate = origin_empty / 2000.0;
+    printf("origin empty after breeding turn: %.4f\n", rate);
+    CHECK(rate > 0.85 && rate < 0.90);
 }
 
 /* 四個角落與四條邊：只能移到地圖內的相鄰格，而且每個合法方向都會出現。 */
@@ -136,6 +154,53 @@ static void full_map_consumers(void) {
         world_update(&w);
         count(&p, &c);
         CHECK(c == (turn < 4 ? MAP_CELLS : 0));
+    }
+}
+
+static int same_world(const World *a, const World *b);
+
+/* 生產者找不到空位繁殖。正常流程中，四周全滿時會走到這裡：
+ * 直接呼叫要回傳 0、地圖不變；整回合更新後 age 保持、下回合再試。 */
+static void producer_breeding_without_space(void) {
+    static World before;
+    static const int spot[3][2] = {{0, 0}, {23, 79}, {12, 40}};
+    for (int s = 0; s < 3; s++) {
+        int y = spot[s][0], x = spot[s][1];
+        world_clear(&w, 3);
+        fill(CONSUMER, 0);
+        place(y, x, PRODUCER, 3, 0);
+        before = w;
+        CHECK(world_try_breed(&w, y, x, PRODUCER) == 0);
+        CHECK(same_world(&before, &w));
+    }
+    world_clear(&w, 3);
+    fill(PRODUCER, 3);
+    world_update(&w);
+    int p, c;
+    count(&p, &c);
+    CHECK(p == MAP_CELLS && w.cell[12][40].age == 3);
+}
+
+/* 消費者找不到空位繁殖。這個分支在正常流程走不到：消費者吃掉生產者時
+ * 先移動到該格，原本的格子一定空出來，而且與新位置相鄰。
+ * 所以只能直接餵入沒有空位的地圖，呼叫繁殖函式。 */
+static void consumer_breeding_without_space(void) {
+    static World before;
+    static const int spot[3][2] = {{0, 0}, {23, 79}, {12, 40}};
+    for (int s = 0; s < 3; s++) {
+        int y = spot[s][0], x = spot[s][1];
+        world_clear(&w, 4);
+        fill(PRODUCER, 0);
+        place(y, x, CONSUMER, 0, 0);
+        before = w;
+        CHECK(world_try_breed(&w, y, x, CONSUMER) == 0);
+        CHECK(same_world(&before, &w)); /* 不可覆蓋鄰格的生產者 */
+
+        /* 對照：只留一個空格時要成功，新生者放在那裡且本回合不行動。 */
+        int ey = y > 0 ? y - 1 : y + 1;
+        place(ey, x, EMPTY, 0, 0);
+        CHECK(world_try_breed(&w, y, x, CONSUMER) == 1);
+        CHECK(w.cell[ey][x].kind == CONSUMER && w.cell[ey][x].acted == 1);
     }
 }
 
@@ -211,6 +276,9 @@ int main(void) {
     consumer_eats_on_fourth_turn_and_breeds(23, 79);
     consumer_eats_on_fourth_turn_and_breeds(12, 40);
     newborn_producer_waits();
+    producer_moves_before_breeding();
+    producer_breeding_without_space();
+    consumer_breeding_without_space();
     borders(PRODUCER);
     borders(CONSUMER);
     full_map_producers();
