@@ -118,6 +118,24 @@ function check(name, ok, detail) {
   }, origin);
   check('養分格加速規則不變（age 加 2）', JSON.stringify(boosted) === '[2]', boosted);
 
+  // 長壽消費者：存活滿 12 回合改畫方形。方形的角落像素有顏色，圓形沒有。
+  await page.selectOption('#mode', 'base');
+  await apply(0, 0);
+  const corner = (lived) => page.evaluate((lived) => {
+    grid = Array(1920).fill(null);
+    grid[12 * 80 + 40] = { type: 2, age: 0, hungry: 0, lived, acted: false };
+    update();
+    const i = grid.findIndex((a) => a && a.type === 2);
+    const ctx = document.querySelector('#world').getContext('2d');
+    const d = ctx.getImageData((i % 80) * 20 + 10 + 4, Math.floor(i / 80) * 20 + 10 + 4, 1, 1).data;
+    return { lived: grid[i].lived, square: d[0] === 0xff && d[1] === 0x89 && d[2] === 0x79 };
+  }, lived);
+  const before12 = await corner(10);
+  check('存活 11 回合仍是圓形', before12.lived === 11 && !before12.square, before12);
+  const at12 = await corner(11);
+  check('存活 12 回合改為方形', at12.lived === 12 && at12.square, at12);
+  check('圖例列出長壽消費者', (await page.textContent('.legend')).includes('長壽消費者'));
+
   check('沒有 JavaScript 錯誤', errors.length === 0, errors);
 
   await browser.close();
