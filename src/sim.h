@@ -11,6 +11,15 @@
 #define PRODUCER_BREED_TURN 4  /* 生產者在第幾個回合嘗試繁殖 */
 #define CONSUMER_STARVE_TURN 4 /* 消費者第幾個回合仍沒吃到就死亡 */
 
+/* 八個方向，編號順序：
+ *   0 1 2
+ *   7 X 3
+ *   6 5 4
+ * 方向 d 的位移是 (direction_dy[d], direction_dx[d])。 */
+#define DIRECTIONS 8
+extern const int direction_dy[DIRECTIONS];
+extern const int direction_dx[DIRECTIONS];
+
 typedef enum { EMPTY, PRODUCER, CONSUMER } Kind;
 
 typedef struct {

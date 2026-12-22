@@ -2,13 +2,8 @@
 
 #include <string.h>
 
-/* 八個方向，編號順序：
- *   0 1 2
- *   7 X 3
- *   6 5 4
- */
-static const int dy[8] = {-1, -1, -1, 0, 1, 1, 1, 0};
-static const int dx[8] = {-1, 0, 1, 1, 1, 0, -1, -1};
+const int direction_dy[DIRECTIONS] = {-1, -1, -1, 0, 1, 1, 1, 0};
+const int direction_dx[DIRECTIONS] = {-1, 0, 1, 1, 1, 0, -1, -1};
 
 /* splitmix64：短小的亂數產生器。不用 rand() 是為了讓同一個種子
  * 在 Linux 和 Windows 得到相同結果。 */
@@ -60,15 +55,15 @@ void world_count(const World *world, int *producers, int *consumers) {
 static int neighbor(World *world, int y, int x, Kind kind, int *ny, int *nx) {
     int candidates[8], count = 0;
     for (int d = 0; d < 8; d++) {
-        int yy = y + dy[d], xx = x + dx[d];
+        int yy = y + direction_dy[d], xx = x + direction_dx[d];
         if (yy >= 0 && yy < MAP_ROWS && xx >= 0 && xx < MAP_COLS &&
             world->cell[yy][xx].kind == kind)
             candidates[count++] = d;
     }
     if (!count) return 0;
     int d = candidates[world_random(world, count)];
-    *ny = y + dy[d];
-    *nx = x + dx[d];
+    *ny = y + direction_dy[d];
+    *nx = x + direction_dx[d];
     return 1;
 }
 
@@ -105,15 +100,15 @@ static void update_producer(World *world, int y, int x) {
 int consumer_choose_target(World *world, int y, int x, int *ny, int *nx) {
     int candidates[8], count = 0;
     for (int d = 0; d < 8; d++) {
-        int yy = y + dy[d], xx = x + dx[d];
+        int yy = y + direction_dy[d], xx = x + direction_dx[d];
         if (yy >= 0 && yy < MAP_ROWS && xx >= 0 && xx < MAP_COLS &&
             world->cell[yy][xx].kind != CONSUMER)
             candidates[count++] = d;
     }
     if (!count) return 0;
     int d = candidates[world_random(world, count)];
-    *ny = y + dy[d];
-    *nx = x + dx[d];
+    *ny = y + direction_dy[d];
+    *nx = x + direction_dx[d];
     return 1;
 }
 

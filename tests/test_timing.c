@@ -101,6 +101,46 @@ static void producer_moves_before_breeding(void) {
     CHECK(rate > 0.85 && rate < 0.90);
 }
 
+/* 方向編號必須是 0 1 2 / 7 X 3 / 6 5 4。 */
+static void direction_numbering(void) {
+    static const int layout[3][3] = {{0, 1, 2}, {7, -1, 3}, {6, 5, 4}};
+    for (int d = 0; d < 8; d++) {
+        int row = 1 + direction_dy[d], col = 1 + direction_dx[d];
+        int inside = row >= 0 && row < 3 && col >= 0 && col < 3;
+        CHECK(inside);
+        if (inside) CHECK(layout[row][col] == d);
+    }
+}
+
+/* 繁殖時新生者在親代（移動後）的相鄰空格：繁殖後的兩個生產者一定相鄰。
+ * 包含中央、四個角落與四條邊。 */
+static void newborn_is_next_to_parent(void) {
+    static const int spot[9][2] = {{12, 40}, {0, 0},  {0, 79},  {23, 0}, {23, 79},
+                                   {0, 40},  {23, 40}, {12, 0}, {12, 79}};
+    for (int s = 0; s < 9; s++) {
+        for (uint64_t seed = 0; seed < 500; seed++) {
+            world_clear(&w, seed);
+            place(spot[s][0], spot[s][1], PRODUCER, 3, 0);
+            world_update(&w);
+            int ys[2] = {0, 0}, xs[2] = {0, 0}, found = 0;
+            for (int y = 0; y < MAP_ROWS; y++)
+                for (int x = 0; x < MAP_COLS; x++) {
+                    if (w.cell[y][x].kind != PRODUCER) continue;
+                    if (found < 2) {
+                        ys[found] = y;
+                        xs[found] = x;
+                    }
+                    found++;
+                }
+            CHECK(found == 2); /* 兩個佔不同的格子：新生者放在空格 */
+            if (found != 2) continue;
+            int ady = ys[0] > ys[1] ? ys[0] - ys[1] : ys[1] - ys[0];
+            int adx = xs[0] > xs[1] ? xs[0] - xs[1] : xs[1] - xs[0];
+            CHECK(ady <= 1 && adx <= 1);
+        }
+    }
+}
+
 /* 四個角落與四條邊：只能移到地圖內的相鄰格，而且每個合法方向都會出現。 */
 static void borders(Kind kind) {
     static const int spot[8][3] = { /* y, x, 合法鄰格數 */
@@ -279,6 +319,8 @@ int main(void) {
     producer_moves_before_breeding();
     producer_breeding_without_space();
     consumer_breeding_without_space();
+    direction_numbering();
+    newborn_is_next_to_parent();
     borders(PRODUCER);
     borders(CONSUMER);
     full_map_producers();
