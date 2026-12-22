@@ -20,16 +20,23 @@ if(ECOSIM_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
+# Windows 版靜態連結 C 執行階段，讓 .exe 不需要另外安裝 DLL。
+if(MSVC AND ECOSIM_WITH_CURSES)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 # 規則本身，不依賴 curses。
 add_library(ecosim_core STATIC src/sim.c src/input.c)
 target_include_directories(ecosim_core PUBLIC src)
 
 if(ECOSIM_WITH_CURSES)
-  find_package(Curses)
-  if(CURSES_FOUND)
-    add_executable(ecosystem src/ui.c)
-    target_include_directories(ecosystem PRIVATE ${CURSES_INCLUDE_DIRS})
-    target_link_libraries(ecosystem PRIVATE ecosim_core ${CURSES_LIBRARIES})
+  include(cmake/Curses.cmake)
+  if(TARGET ecosim_curses)
+    add_executable(ecosystem src/ui.c src/console.c)
+    target_link_libraries(ecosystem PRIVATE ecosim_core ecosim_curses)
+    if(MINGW)
+      target_link_options(ecosystem PRIVATE -static)
+    endif()
   else()
     message(WARNING "curses not found: building the core and tests only")
   endif()

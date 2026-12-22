@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <time.h>
 
+#include "console.h"
 #include "input.h"
 #include "sim.h"
 
@@ -82,6 +83,7 @@ static void draw(int paused, int info) {
 }
 
 int main(int argc, char **argv) {
+    console_use_utf8();
     seed = (uint64_t)time(NULL);
     if (argc > 2 || (argc == 2 && !parse_seed(argv[1], &seed))) {
         fprintf(stderr, "用法：%s [亂數種子（0 以上的整數）]\n", argv[0]);
@@ -103,6 +105,10 @@ int main(int argc, char **argv) {
         int extinct = is_extinct();
         timeout(extinct ? -1 : 300); /* 模擬中每 0.3 秒一個單位時間；結果畫面等按鍵 */
         int key = getch();
+#ifdef PDCURSES
+        /* PDCurses 要呼叫 resize_term 才會更新視窗大小。 */
+        if (key == KEY_RESIZE) resize_term(0, 0);
+#endif
         if (key == 'q' || key == 'Q') break;
         if (extinct) {
             if (key == 'r' || key == 'R') {
