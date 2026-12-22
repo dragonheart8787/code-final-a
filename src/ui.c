@@ -1,8 +1,8 @@
 #include <curses.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <time.h>
 
+#include "input.h"
 #include "sim.h"
 
 static World world;
@@ -30,23 +30,15 @@ static void draw(unsigned long turn, int paused) {
     refresh();
 }
 
-static int read_counts(int *producers, int *consumers) {
-    char line[128], extra;
-    printf("請輸入生產者與消費者數量（例如 100 20；總數最多 1920）：\n");
-    if (!fgets(line, sizeof line, stdin) ||
-        sscanf(line, "%d %d %c", producers, consumers, &extra) != 2 ||
-        *producers < 0 || *consumers < 0 ||
-        *producers > MAP_CELLS || *consumers > MAP_CELLS - *producers) {
-        fprintf(stderr, "輸入錯誤：請輸入兩個非負整數，總數不可超過 1920。\n");
-        return 0;
+int main(int argc, char **argv) {
+    uint64_t seed = (uint64_t)time(NULL);
+    if (argc > 2 || (argc == 2 && !parse_seed(argv[1], &seed))) {
+        fprintf(stderr, "用法：%s [亂數種子（0 以上的整數）]\n", argv[0]);
+        return 1;
     }
-    return 1;
-}
-
-int main(void) {
     int producers, consumers;
-    if (!read_counts(&producers, &consumers)) return 1;
-    world_clear(&world, (uint64_t)time(NULL));
+    if (!read_counts(stdin, stdout, &producers, &consumers)) return 1;
+    world_clear(&world, seed);
     world_populate(&world, producers, consumers);
     initscr();
     cbreak(); noecho(); curs_set(0);

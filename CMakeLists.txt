@@ -21,7 +21,7 @@ if(ECOSIM_SANITIZE)
 endif()
 
 # 規則本身，不依賴 curses。
-add_library(ecosim_core STATIC src/sim.c)
+add_library(ecosim_core STATIC src/sim.c src/input.c)
 target_include_directories(ecosim_core PUBLIC src)
 
 if(ECOSIM_WITH_CURSES)
@@ -36,7 +36,7 @@ if(ECOSIM_WITH_CURSES)
 endif()
 
 enable_testing()
-foreach(name test_timing test_strategy)
+foreach(name test_timing test_strategy test_input)
   add_executable(${name} tests/${name}.c)
   target_link_libraries(${name} PRIVATE ecosim_core)
   add_test(NAME ${name} COMMAND ${name})
