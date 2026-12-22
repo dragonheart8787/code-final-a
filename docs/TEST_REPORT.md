@@ -1,6 +1,6 @@
 # 測試報告
 
-以下都是實際執行的輸出。本機路徑替換成 `<build>`。C 程式、測試與 CMake 設定對應 commit `f0f662dc710a3026208db05a416d30a4650e8cba`，之後沒有變動。
+以下都是實際執行的輸出。本機路徑替換成 `<build>`。C 程式、測試與 CMake 設定對應 commit `1f83eaedf3020dd5b559c6683901cffd17347465`，之後沒有變動。
 
 本機環境：Ubuntu 24.04、GCC 13.3.0、CMake 3.28.3、ncurses 6.4。
 
@@ -23,17 +23,17 @@
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.21 sec
+1/4 Test #1: test_timing ......................   Passed    0.29 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.60 sec
+2/4 Test #2: test_strategy ....................   Passed    0.55 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.11 sec
+4/4 Test #4: test_stress ......................   Passed    1.57 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   1.92 sec
+Total Test time (real) =   2.43 sec
 ```
 
 ### GCC + ASan/UBSan
@@ -42,17 +42,17 @@ Total Test time (real) =   1.92 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.82 sec
+1/4 Test #1: test_timing ......................   Passed    0.77 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    1.75 sec
+2/4 Test #2: test_strategy ....................   Passed    1.53 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.01 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    4.70 sec
+4/4 Test #4: test_stress ......................   Passed    4.83 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   7.29 sec
+Total Test time (real) =   7.14 sec
 ```
 
 ### Clang
@@ -61,17 +61,17 @@ Total Test time (real) =   7.29 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.24 sec
+1/4 Test #1: test_timing ......................   Passed    0.22 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.68 sec
+2/4 Test #2: test_strategy ....................   Passed    0.45 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.40 sec
+4/4 Test #4: test_stress ......................   Passed    1.53 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   2.32 sec
+Total Test time (real) =   2.20 sec
 ```
 
 ### 無 curses
@@ -80,17 +80,17 @@ Total Test time (real) =   2.32 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.31 sec
+1/4 Test #1: test_timing ......................   Passed    0.24 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.58 sec
+2/4 Test #2: test_strategy ....................   Passed    0.50 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.16 sec
+4/4 Test #4: test_stress ......................   Passed    1.49 sec
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   2.05 sec
+Total Test time (real) =   2.24 sec
 ```
 
 ## 策略測試：修改前（舊規則，預期失敗）
@@ -115,6 +115,15 @@ The following tests FAILED:
 	  2 - test_strategy (Failed)
 ```
 
+## 生產者移動測試：修改前（舊行為，預期失敗）
+
+```text
+1: origin empty after breeding turn: 0.0000
+1: FAIL tests/test_timing.c:101  rate > 0.85 && rate < 0.90
+1: test_timing: 30070 checks, 1 failed
+The following tests FAILED:
+```
+
 ## 反向檢查
 
 暫時修改常數後重新編譯並跑 CTest，之後以 `git checkout` 還原，還原後 4/4 通過。`FAIL` 行只保留前 4 行。
@@ -124,23 +133,24 @@ The following tests FAILED:
 ```text
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................***Failed    0.33 sec
-FAIL tests/test_timing.c:203  s.turn == 12 && s.peak_producers == 8 && s.peak_total == 8 && s.peak_consumers == 0
+1/4 Test #1: test_timing ......................***Failed    0.26 sec
+FAIL tests/test_timing.c:268  s.turn == 12 && s.peak_producers == 8 && s.peak_total == 8 && s.peak_consumers == 0
 FAIL tests/test_timing.c:29  p == expected
 FAIL tests/test_timing.c:29  p == expected
 FAIL tests/test_timing.c:29  p == expected
-test_timing: 28069 checks, 1401 failed
+origin empty after breeding turn: 0.8825
+test_timing: 29889 checks, 1401 failed
 
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.69 sec
+2/4 Test #2: test_strategy ....................   Passed    0.62 sec
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.13 sec
+4/4 Test #4: test_stress ......................   Passed    1.97 sec
 
 75% tests passed, 1 tests failed out of 4
 
-Total Test time (real) =   2.15 sec
+Total Test time (real) =   2.86 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
@@ -152,15 +162,16 @@ Errors while running CTest
 ```text
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................***Failed    0.21 sec
-FAIL tests/test_timing.c:196  s.turn == 4
+1/4 Test #1: test_timing ......................***Failed    0.24 sec
+FAIL tests/test_timing.c:261  s.turn == 4
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
-test_timing: 28069 checks, 202 failed
+origin empty after breeding turn: 0.8825
+test_timing: 29889 checks, 202 failed
 
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................***Failed    0.50 sec
+2/4 Test #2: test_strategy ....................***Failed    0.57 sec
 eating rate in a real turn: 0.0694
 fourth-turn survival rate: 0.0694
 test_strategy: 140012 checks, 18611 failed
@@ -168,13 +179,13 @@ test_strategy: 140012 checks, 18611 failed
     Start 3: test_input
 3/4 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................***Failed    1.08 sec
-test_stress: 76860200 checks, 306988 failed
+4/4 Test #4: test_stress ......................***Failed    1.47 sec
+test_stress: 76860200 checks, 297715 failed
 
 
 25% tests passed, 3 tests failed out of 4
 
-Total Test time (real) =   1.79 sec
+Total Test time (real) =   2.29 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
@@ -189,36 +200,36 @@ Errors while running CTest
 == 1. 26x80, status lines
 ----- terminal 26 rows x 80 cols
 [paused]
- 1| CCCC  * **  * *  ****** *    C  C    C        ***    **  *C**C        **  **|
- 2|  C*  **  ***   * *C****  * **  CC       *    *C*     *  *   C  *      **  *CC|
- 3|  **  * *** *      *CC*CC C*  *   *     C*   ***       *   CC  *** *     C   CC|
- 4| * *  C* CC  * **   *C *C ** * *       *  **        C C     ** *****    **  C|
- 5| ***** **         *      **** **      **        ***C   CC  C ******  * C   CC|
- 6| CC    * *C** *   **      *   *    C   *    *    * *    *  C* CC****C *     CC|
- 7|C  C      * * **  ***                   *  *     ** *  **   *C **  * * C C *C* *|
- 8|    **  C  *  * * *   *    ****   C** **      **  ** C***   * * *     C    * ***|
- 9|   * *  * *     CC****  ** *   * *   * **C     C   **        **  * *  * C   * *|
-10| C   * *** * *   CC **    ** **** *   ***C*C  C CCC  *    CC   * * * * C  CC  *|
-11| *C***    *C*  ** ***      ** * C    * ***C *       **      **** *        C** *|
-12|CCC   *  C *  *C ** ***     ** *C*    ** * *        **   * **** ** *  **C  * *C|
-13|*    * *C  C  C****  ** *   * *C **   ***         C   *C ** *** *  C*** ** * C|
-14| ** **** C     ****  C *   *   * *     ***C  * * *  C    **** * *   * * ***** C|
-15|   *  **** *     * C  C *    C  ** **   *  C*** **   C C ******* ** *C ****   CC|
-16|       ****C  C  **** *** *   C   ***  *C  ***  *   CC*  ** * *    *****  **|
-17| *****            *C   C* **      C**  C     * C   C    C ** *   **C**      *CC|
-18| ****   *          C   C ****C  C  C**       *C     * C **  **   C**C*     *|
-19|* *  * *      * C     ******     C*  * **   **C  *CC C C   *    ****      * **C|
-20|* ****     ** **C C   ** ** **  *  C **    * *C   *CC       *  *******   *  **|
-21|     * C * **   *   * ** ***    **CC        *C           *    *****     **  **|
-22|      C ** *C*  **  **    ***    ** C                *   *C   *** *  * **   *|
-23|    *   *****C   **C***   *   ** *  **      C     C*** *    * C****  *   * **|
-24|     * *           C  * **    ** *C        **    C*   *      C  ******   ***|
-25|Turn: 4  Producers (*): 623  Consumers (C): 173 [PAUSED]|
+ 1| * C    * * **    ******* C   C      C      *    *   **    C   * **    ** **|
+ 2|  *CCC * *****  * ***C***C   *** CC    ***   * *C *    * *CC CC  *       *C*C|
+ 3| C C  C ** *     **  *C    *  **C       *C*    C  C     * C**   ****     C CCCC|
+ 4|*   ** C**  * *    **C *   ***  *    C *      * *         * ****** *   *  CC|
+ 5|*C* * *  * * **     *CC C  ***  *       * *  *   **  C CC   C***** *C  *   C  *|
+ 6|*C C   * CC    **         * **  *  *   *   *    * *  C   C ** **   C  **C   ** *|
+ 7|*            ** * **        *    * * *          * **      **** *    * CC C  *C|
+ 8|C   * * C     *  *******        *  C** **         * *C   **   C      *C*  C **|
+ 9|CC  ***  CC     * *** ** **   *   *   * *CC   C   * * **  **   *        C ** *|
+10| C* *   ******    **  *    * * *  C    *C**C    C * ** *  *** * * * **    C* *|
+11| ** **   ***C  *CC** *   ** *****C*  ***  C *   C   * *     **** ** *    C|
+12| *      *   CC CCCC***        * * * ****  C **C    CCC   C*CC******  * C    *C*|
+13|  *    *C* *  ****** ***   *   * **   * * C  **  C**      *** *  * *  **** *  C|
+14|       *   *    *   C***   *  * C **   * *   *    *   *  ****     C  *   ****C|
+15| *      *  C C  *   CC  *   C*   *   *  ***C *  ** C   *******    * ** C**** * C|
+16|  ** ****       **  C   **        * ***   **C*     * C CC*   *C C**** C  *   C *|
+17| ** **  ***C   *   *C *****    CC *  *     * C  C   * C  *  **C  *******   ** C|
+18|**** ** *            **  ** C  * *  * **   *C         CC   ** *  ***        *C|
+19|  *** *  **    *C   C  **  ***** *CC * *  *C   C   C C    * ** **** *C    **|
+20|  * *    * **   *     ****** *   * C        ** **  C       ******  ***     * **|
+21|*   *  *  ******* C   * ****    **         *  C    **      C *  **        *|
+22| *  C   C * * C** *  **  **  ** *   CC        C    **** *      ***** **   ** **|
+23|    *C CC* * C    * * * *   *  ***   C     *         **  *  *  C******* * *|
+24|        *  *         * **   *  * C* *     * C      **       *  ** *** ** ****|
+25|Turn: 4  Producers (*): 624  Consumers (C): 172 [PAUSED]|
 26|q: quit   space: pause/resume   n: next step (while paused)|
 after n:
-Turn: 5  Producers (*): 575  Consumers (C): 205 [PAUSED]
+Turn: 5  Producers (*): 579  Consumers (C): 193 [PAUSED]
 after i (ignored at 26 rows):
-Turn: 5  Producers (*): 575  Consumers (C): 205 [PAUSED]
+Turn: 5  Producers (*): 579  Consumers (C): 193 [PAUSED]
 EXIT=0
 == 2. 24x80, full map of producers (bottom-right cell)
 ----- terminal 24 rows x 80 cols
@@ -258,30 +269,30 @@ q: quit   space: pause/resume   n: next step (while paused)
 == 4. 24x80, ordinary run
 ----- terminal 24 rows x 80 cols
 [paused map]
- 1| CCCC  * **  * *  ****** *    C  C    C        ***    **  *C**C        **  **|
- 2|  C*  **  ***   * *C****  * **  CC       *    *C*     *  *   C  *      **  *CC|
- 3|  **  * *** *      *CC*CC C*  *   *     C*   ***       *   CC  *** *     C   CC|
- 4| * *  C* CC  * **   *C *C ** * *       *  **        C C     ** *****    **  C|
- 5| ***** **         *      **** **      **        ***C   CC  C ******  * C   CC|
- 6| CC    * *C** *   **      *   *    C   *    *    * *    *  C* CC****C *     CC|
- 7|C  C      * * **  ***                   *  *     ** *  **   *C **  * * C C *C* *|
- 8|    **  C  *  * * *   *    ****   C** **      **  ** C***   * * *     C    * ***|
- 9|   * *  * *     CC****  ** *   * *   * **C     C   **        **  * *  * C   * *|
-10| C   * *** * *   CC **    ** **** *   ***C*C  C CCC  *    CC   * * * * C  CC  *|
-11| *C***    *C*  ** ***      ** * C    * ***C *       **      **** *        C** *|
-12|CCC   *  C *  *C ** ***     ** *C*    ** * *        **   * **** ** *  **C  * *C|
-13|*    * *C  C  C****  ** *   * *C **   ***         C   *C ** *** *  C*** ** * C|
-14| ** **** C     ****  C *   *   * *     ***C  * * *  C    **** * *   * * ***** C|
-15|   *  **** *     * C  C *    C  ** **   *  C*** **   C C ******* ** *C ****   CC|
-16|       ****C  C  **** *** *   C   ***  *C  ***  *   CC*  ** * *    *****  **|
-17| *****            *C   C* **      C**  C     * C   C    C ** *   **C**      *CC|
-18| ****   *          C   C ****C  C  C**       *C     * C **  **   C**C*     *|
-19|* *  * *      * C     ******     C*  * **   **C  *CC C C   *    ****      * **C|
-20|* ****     ** **C C   ** ** **  *  C **    * *C   *CC       *  *******   *  **|
-21|     * C * **   *   * ** ***    **CC        *C           *    *****     **  **|
-22|      C ** *C*  **  **    ***    ** C                *   *C   *** *  * **   *|
-23|    *   *****C   **C***   *   ** *  **      C     C*** *    * C****  *   * **|
-24|     * *           C  * **    ** *C        **    C*   *      C  ******   ***|
+ 1| * C    * * **    ******* C   C      C      *    *   **    C   * **    ** **|
+ 2|  *CCC * *****  * ***C***C   *** CC    ***   * *C *    * *CC CC  *       *C*C|
+ 3| C C  C ** *     **  *C    *  **C       *C*    C  C     * C**   ****     C CCCC|
+ 4|*   ** C**  * *    **C *   ***  *    C *      * *         * ****** *   *  CC|
+ 5|*C* * *  * * **     *CC C  ***  *       * *  *   **  C CC   C***** *C  *   C  *|
+ 6|*C C   * CC    **         * **  *  *   *   *    * *  C   C ** **   C  **C   ** *|
+ 7|*            ** * **        *    * * *          * **      **** *    * CC C  *C|
+ 8|C   * * C     *  *******        *  C** **         * *C   **   C      *C*  C **|
+ 9|CC  ***  CC     * *** ** **   *   *   * *CC   C   * * **  **   *        C ** *|
+10| C* *   ******    **  *    * * *  C    *C**C    C * ** *  *** * * * **    C* *|
+11| ** **   ***C  *CC** *   ** *****C*  ***  C *   C   * *     **** ** *    C|
+12| *      *   CC CCCC***        * * * ****  C **C    CCC   C*CC******  * C    *C*|
+13|  *    *C* *  ****** ***   *   * **   * * C  **  C**      *** *  * *  **** *  C|
+14|       *   *    *   C***   *  * C **   * *   *    *   *  ****     C  *   ****C|
+15| *      *  C C  *   CC  *   C*   *   *  ***C *  ** C   *******    * ** C**** * C|
+16|  ** ****       **  C   **        * ***   **C*     * C CC*   *C C**** C  *   C *|
+17| ** **  ***C   *   *C *****    CC *  *     * C  C   * C  *  **C  *******   ** C|
+18|**** ** *            **  ** C  * *  * **   *C         CC   ** *  ***        *C|
+19|  *** *  **    *C   C  **  ***** *CC * *  *C   C   C C    * ** **** *C    **|
+20|  * *    * **   *     ****** *   * C        ** **  C       ******  ***     * **|
+21|*   *  *  ******* C   * ****    **         *  C    **      C *  **        *|
+22| *  C   C * * C** *  **  **  ** *   CC        C    **** *      ***** **   ** **|
+23|    *C CC* * C    * * * *   *  ***   C     *         **  *  *  C******* * *|
+24|        *  *         * **   *  * C* *     * C      **       *  ** *** ** ****|
 == 5. extinction, restart, quit (24x80)
 ----- terminal 24 rows x 80 cols
 [result]
