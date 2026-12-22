@@ -58,3 +58,21 @@
 | 4-5 | 周圍沒有空格時繁殖失敗 | `sim.c`：`world_try_breed` | `timing`：`consumer_breeding_without_space`（直接呼叫；正常流程走不到） | 已驗證 |
 | 4-6 | 第 4 個時間單位仍未進食則死亡 | `sim.c`：`update_consumer`；`sim.h`：`CONSUMER_STARVE_TURN` | `timing`：`consumer_starves_on_fourth_turn`、`full_map_consumers`；`strategy`：`fourth_turn_is_still_random`；反向檢查 4→5 | 已驗證 |
 | 4-7 | 多個消費者不可占同一格 | `sim.c`：`consumer_choose_target`、`World.cell` | `strategy`：同類格不會被選到；`stress` | 已驗證 |
+
+## 追加功能（不是老師的強制規格）
+
+狀態定義同上。Windows 欄是指在 Windows 主控台上的實際行為。
+
+`features` = `tests/test_features.c`，`baseline` = `tests/test_baseline.c`。
+
+| 編號 | 功能 | 實作位置 | 對應測試 | Linux | Windows |
+|---|---|---|---|---|---|
+| A-1 | 快餓死的消費者顯示 `!` | `sim.c`：`world_symbol` | `features`：`symbols`、`starving_symbol_means_dies_next_turn`；`pty_check` 第 8 項 | 已驗證 | **未驗證** |
+| A-2 | 長壽消費者顯示 `@`（12 回合） | `sim.c`：`update_consumer`、`world_symbol` | `features`：`veteran_after_twelve_turns`、`newborn_is_not_veteran`；`pty_check` 第 8 項 | 已驗證 | **未驗證** |
+| A-3 | 按鍵在隨機空格加入生物，下一回合行動 | `sim.c`：`world_add_random`、`stats_add`；`ui.c`：`main` | `features`：`add_to_random_empty_cell`、`added_organism_acts_next_turn`、`adding_updates_peaks`；`pty_check` 第 10 項 | 已驗證 | **未驗證** |
+| A-4 | 滿圖時忽略並提示 | `sim.c`：`world_add_random`；`ui.c`：`draw`、`draw_info` | `features`：`add_on_full_map_is_ignored`；`pty_check` 第 11、12 項 | 已驗證 | **未驗證** |
+| A-5 | 有顏色時加顏色，無顏色靠符號 | `ui.c`：`init_colors`、`appearance` | `pty_check` 第 8 項（4 種顏色碼）、第 9 項（`TERM=vt100`，0 個顏色碼） | 已驗證 | **未驗證** |
+| A-6 | 列出按鍵與圖例，24×80 仍完整顯示地圖 | `ui.c`：`draw`、`draw_info` | `pty_check` 第 2、8、12 項 | 已驗證 | **未驗證** |
+| A-7 | 沒按加入鍵時結果與 `3ef97c0` 一致 | 全部核心 | `baseline`（8 組種子，含滿圖） | 已驗證 | 已驗證（CI 的 CTest，不含介面） |
+| A-8 | 網頁版長壽消費者符號與圖例 | `web/index.html` | `scripts/web_check.js`（本機 Chromium） | 已驗證 | 不適用 |
+

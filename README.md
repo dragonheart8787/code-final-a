@@ -1,6 +1,7 @@
 # 小小生態系（Project A，接手組員版本）
 
-> **本分支（`dev/fix-from-teammate`）是獨立於 `dev/classic` 的另一條開發路線，兩者沒有共同歷史。**
+> **本分支（`dev/advanced`）從 `dev/fix-from-teammate` 的 `3ef97c0` 分出。**
+> 這條路線獨立於 `dev/classic`，兩者沒有共同歷史。
 >
 > - 來源 repo：<https://github.com/anne051925-create/ecosystem-simulation>
 > - 原作者：Yun en（依原始 commit 的作者欄位）
@@ -48,7 +49,7 @@ cmake --build build --config Release
 CI 會用 MSVC 建置 Windows 版，上傳成 artifact `ecosim-windows`。
 
 1. 登入 GitHub（下載 artifact 需要帳號）。
-2. 開啟本 repo 的 **Actions** 頁面，選 **CI**，點分支 `dev/fix-from-teammate` 最新一次成功的執行。
+2. 開啟本 repo 的 **Actions** 頁面，選 **CI**，點分支 `dev/advanced` 最新一次成功的執行。
 3. 在頁面下方的 **Artifacts** 下載 `ecosim-windows`，解壓縮得到 `ecosystem.exe`。
 4. 在該資料夾開啟 PowerShell，執行：
 
@@ -60,7 +61,7 @@ CI 會用 MSVC 建置 Windows 版，上傳成 artifact `ecosim-windows`。
 執行檔沒有簽章，Windows 可能跳出安全性警告。artifact 由 GitHub 保留有限天數（目前約 90 天），
 過期後需重新執行 CI。
 
-**介面在 Windows 上的實際行為尚未驗證**：CI 只確認能編譯、測試通過、程式可啟動並在參數錯誤時結束，
+**介面在 Windows 上的實際行為尚未驗證**（包含顏色、`p`／`c` 按鍵與 `!`／`@` 符號）：CI 只確認能編譯、測試通過、程式可啟動並在參數錯誤時結束，
 沒有人在 Windows 主控台操作過畫面、按鍵、中文顯示或視窗縮放。
 
 ## 執行
@@ -77,9 +78,9 @@ CI 會用 MSVC 建置 Windows 版，上傳成 artifact `ecosim-windows`。
 
 執行時在後面加一個 0 以上的整數，例如 `./build/ecosystem 42` 或 `.\ecosystem.exe 42`。
 種子相同、輸入的兩個數量相同，每一回合的結果就相同（暫停和單步不影響結果；
-按 `r` 重新開始後的過程也會一樣）。沒給種子時用目前時間，程式會印出所用的種子，
+按 `r` 重新開始後的過程也會一樣；按過 `p`、`c` 之後的結果則取決於在哪一回合按）。沒給種子時用目前時間，程式會印出所用的種子，
 資訊面板和滅絕結果畫面也會顯示。
-不同作業系統之間設計上也應一致，但沒有實際比對過。
+`tests/test_baseline.c` 的 8 組情境在 CI 的 Linux 與 Windows 上逐回合地圖一致。
 
 ## 操作
 
@@ -87,11 +88,20 @@ CI 會用 MSVC 建置 Windows 版，上傳成 artifact `ecosim-windows`。
 |---|---|
 | 空白鍵 | 暫停或繼續 |
 | `n` | 暫停時前進一回合 |
+| `p` | 在隨機空格加入一個生產者（下一回合開始行動） |
+| `c` | 在隨機空格加入一個消費者（下一回合開始行動） |
 | `i` | 終端機少於 26 列時，開關資訊面板（開啟時會暫停，關閉後按空白鍵繼續） |
 | `r` | 全部滅絕的結果畫面中，以相同初始數量重新開始 |
 | `q` | 離開 |
 
-符號：`*` 生產者、`C` 消費者。
+| 符號 | 意義 | 顏色（終端機支援時） |
+|---|---|---|
+| `*` | 生產者 | 綠 |
+| `C` | 消費者 | 黃 |
+| `!` | 快餓死的消費者：下一回合沒吃到就死 | 紅 |
+| `@` | 長壽消費者：存活 12 回合以上 | 青 |
+
+滿圖時按 `p` 或 `c` 不會加入任何生物：有狀態列時顯示 `MAP FULL`，緊湊模式會開啟資訊面板說明。
 
 終端機大小：26 列以上顯示地圖與狀態列；24 或 25 列只顯示完整地圖；
 小於 24 列或 80 欄時顯示放大視窗的提示。
@@ -99,6 +109,7 @@ CI 會用 MSVC 建置 Windows 版，上傳成 artifact `ecosim-windows`。
 ## 網頁版
 
 用瀏覽器開啟 `web/index.html`。持續模擬模式預設關閉。
+存活 12 回合以上的消費者畫成方形。
 分解者擴充版中，屍體以淡灰色 ✕ 顯示。網頁版的規則與 C 版不完全相同，見 `docs/ASSUMPTIONS.md`。
 
 ## 檔案

@@ -1,6 +1,6 @@
 # 測試報告
 
-以下都是實際執行的輸出。本機路徑替換成 `<build>`。C 程式、測試與 CMake 設定對應 commit `aef8bb3e8ad429cee3667421b99deffe92c044c1`。本機 CTest 在只差 `cmake/Curses.cmake` MSVC 分支的前一版執行。
+以下都是實際執行的輸出。本機路徑替換成 `<build>`。C 程式、測試與 CMake 設定對應 `dev/advanced` 的 commit `45366364d2172776c827b4d6ef78af5dcc981b92`（之後只改文件）。
 
 本機環境：Ubuntu 24.04、GCC 13.3.0、CMake 3.28.3、ncurses 6.4。
 
@@ -23,17 +23,21 @@
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.30 sec
+1/6 Test #1: test_timing ......................   Passed    0.29 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.49 sec
+2/6 Test #2: test_strategy ....................   Passed    0.53 sec
     Start 3: test_input
-3/4 Test #3: test_input .......................   Passed    0.00 sec
+3/6 Test #3: test_input .......................   Passed    0.01 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.49 sec
+4/6 Test #4: test_stress ......................   Passed    1.53 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................   Passed    0.05 sec
+    Start 6: test_features
+6/6 Test #6: test_features ....................   Passed    0.06 sec
 
-100% tests passed, 0 tests failed out of 4
+100% tests passed, 0 tests failed out of 6
 
-Total Test time (real) =   2.29 sec
+Total Test time (real) =   2.47 sec
 ```
 
 ### GCC + ASan/UBSan
@@ -42,17 +46,21 @@ Total Test time (real) =   2.29 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.87 sec
+1/6 Test #1: test_timing ......................   Passed    0.95 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    1.53 sec
+2/6 Test #2: test_strategy ....................   Passed    1.59 sec
     Start 3: test_input
-3/4 Test #3: test_input .......................   Passed    0.01 sec
+3/6 Test #3: test_input .......................   Passed    0.01 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    4.67 sec
+4/6 Test #4: test_stress ......................   Passed    5.18 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................   Passed    0.19 sec
+    Start 6: test_features
+6/6 Test #6: test_features ....................   Passed    0.31 sec
 
-100% tests passed, 0 tests failed out of 4
+100% tests passed, 0 tests failed out of 6
 
-Total Test time (real) =   7.09 sec
+Total Test time (real) =   8.24 sec
 ```
 
 ### Clang
@@ -61,17 +69,21 @@ Total Test time (real) =   7.09 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.26 sec
+1/6 Test #1: test_timing ......................   Passed    0.26 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.42 sec
+2/6 Test #2: test_strategy ....................   Passed    0.45 sec
     Start 3: test_input
-3/4 Test #3: test_input .......................   Passed    0.00 sec
+3/6 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.41 sec
+4/6 Test #4: test_stress ......................   Passed    1.54 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................   Passed    0.05 sec
+    Start 6: test_features
+6/6 Test #6: test_features ....................   Passed    0.06 sec
 
-100% tests passed, 0 tests failed out of 4
+100% tests passed, 0 tests failed out of 6
 
-Total Test time (real) =   2.10 sec
+Total Test time (real) =   2.35 sec
 ```
 
 ### 無 curses
@@ -80,17 +92,21 @@ Total Test time (real) =   2.10 sec
 Internal ctest changing into directory: <build>
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.28 sec
+1/6 Test #1: test_timing ......................   Passed    0.30 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.51 sec
+2/6 Test #2: test_strategy ....................   Passed    0.53 sec
     Start 3: test_input
-3/4 Test #3: test_input .......................   Passed    0.00 sec
+3/6 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.54 sec
+4/6 Test #4: test_stress ......................   Passed    1.59 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................   Passed    0.05 sec
+    Start 6: test_features
+6/6 Test #6: test_features ....................   Passed    0.06 sec
 
-100% tests passed, 0 tests failed out of 4
+100% tests passed, 0 tests failed out of 6
 
-Total Test time (real) =   2.33 sec
+Total Test time (real) =   2.54 sec
 ```
 
 ## 策略測試：修改前（舊規則，預期失敗）
@@ -124,36 +140,80 @@ The following tests FAILED:
 The following tests FAILED:
 ```
 
+## 基準測試
+
+基準由 `3ef97c0` 的程式產生一次（commit `1b9b263`，[CI](https://github.com/dragonheart8787/code-final-a/actions/runs/51008897214) success），之後沒有重新產生。
+下面是暫時把繁殖週期改成 3 時的輸出，確認基準會失敗：
+
+```text
+seed 1: first difference at turn 3
+seed 2: first difference at turn 3
+seed 4: first difference at turn 3
+seed 6: first difference at turn 3
+seed 8: first difference at turn 3
+test_baseline: 157 checks, 5 failed
+```
+
+## 新功能測試：實作前（空殼，預期失敗）
+
+```text
+FAIL tests/test_features.c:38  world_symbol(&w, 0, 0) == '!'
+FAIL tests/test_features.c:43  world_symbol(&w, 0, 0) == '@'
+FAIL tests/test_features.c:45  world_symbol(&w, 0, 0) == '!'
+FAIL tests/test_features.c:57  world_symbol(&w, y, x) == (turn < 3 ? 'C' : '!')
+FAIL tests/test_features.c:57  world_symbol(&w, y, x) == (turn < 3 ? 'C' : '!')
+...
+test_features: 9917 checks, 6107 failed
+```
+
 ## 反向檢查
 
-暫時修改常數後重新編譯並跑 CTest，之後以 `git checkout` 還原，還原後 4/4 通過。`FAIL` 行只保留前 4 行。
+暫時修改常數後重新編譯並跑 CTest，之後以 `git checkout` 還原，還原後 6/6 通過。每個測試只保留前 3 行 `FAIL` 或分歧訊息。
 
 ### 繁殖週期 4 改成 3
 
 ```text
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................***Failed    0.43 sec
+1/6 Test #1: test_timing ......................***Failed    0.37 sec
 FAIL tests/test_timing.c:308  s.turn == 12 && s.peak_producers == 8 && s.peak_total == 8 && s.peak_consumers == 0
-FAIL tests/test_timing.c:29  p == expected
 FAIL tests/test_timing.c:29  p == expected
 FAIL tests/test_timing.c:29  p == expected
 origin empty after breeding turn: 0.8825
 test_timing: 38905 checks, 1401 failed
 
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.50 sec
+2/6 Test #2: test_strategy ....................   Passed    0.76 sec
     Start 3: test_input
-3/4 Test #3: test_input .......................   Passed    0.00 sec
+3/6 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    1.76 sec
+4/6 Test #4: test_stress ......................   Passed    1.85 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................***Failed    0.02 sec
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 1: first difference at turn 3
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 2: first difference at turn 3
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 4: first difference at turn 3
+test_baseline: 157 checks, 5 failed
 
-75% tests passed, 1 tests failed out of 4
+    Start 6: test_features
+6/6 Test #6: test_features ....................***Failed    0.08 sec
+FAIL tests/test_features.c:149  p == (turn < 4 ? 1 : 2)
+FAIL tests/test_features.c:149  p == (turn < 4 ? 1 : 2)
+FAIL tests/test_features.c:149  p == (turn < 4 ? 1 : 2)
+test_features: 9917 checks, 100 failed
 
-Total Test time (real) =   2.71 sec
+
+50% tests passed, 3 tests failed out of 6
+
+Total Test time (real) =   3.09 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
+	  5 - test_baseline (Failed)
+	  6 - test_features (Failed)
 Errors while running CTest
 ```
 
@@ -162,35 +222,59 @@ Errors while running CTest
 ```text
 Test project <build>
     Start 1: test_timing
-1/4 Test #1: test_timing ......................***Failed    0.34 sec
+1/6 Test #1: test_timing ......................***Failed    0.42 sec
 FAIL tests/test_timing.c:301  s.turn == 4
-FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 FAIL tests/test_timing.c:44  c == (turn < 4 ? 1 : 0)
 origin empty after breeding turn: 0.8825
 test_timing: 38905 checks, 202 failed
 
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................***Failed    0.59 sec
+2/6 Test #2: test_strategy ....................***Failed    0.60 sec
 eating rate in a real turn: 0.0694
+FAIL tests/test_strategy.c:43  c == 0
+FAIL tests/test_strategy.c:43  c == 0
+FAIL tests/test_strategy.c:43  c == 0
 fourth-turn survival rate: 0.0694
 test_strategy: 140012 checks, 18611 failed
 
     Start 3: test_input
-3/4 Test #3: test_input .......................   Passed    0.00 sec
+3/6 Test #3: test_input .......................   Passed    0.00 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................***Failed    1.53 sec
+4/6 Test #4: test_stress ......................***Failed    1.57 sec
+FAIL tests/test_stress.c:16  c->hungry >= 0 && c->hungry <= 3 && c->age == 0
+FAIL tests/test_stress.c:16  c->hungry >= 0 && c->hungry <= 3 && c->age == 0
+FAIL tests/test_stress.c:16  c->hungry >= 0 && c->hungry <= 3 && c->age == 0
 test_stress: 76860200 checks, 297715 failed
 
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................***Failed    0.01 sec
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 1: first difference at turn 4
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 2: first difference at turn 4
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 3: first difference at turn 4
+test_baseline: 62 checks, 7 failed
 
-25% tests passed, 3 tests failed out of 4
+    Start 6: test_features
+6/6 Test #6: test_features ....................***Failed    0.09 sec
+FAIL tests/test_features.c:38  world_symbol(&w, 0, 0) == '!'
+FAIL tests/test_features.c:45  world_symbol(&w, 0, 0) == '!'
+FAIL tests/test_features.c:57  world_symbol(&w, y, x) == (turn < 3 ? 'C' : '!')
+test_features: 9917 checks, 202 failed
 
-Total Test time (real) =   2.46 sec
+
+17% tests passed, 5 tests failed out of 6
+
+Total Test time (real) =   2.69 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
 	  2 - test_strategy (Failed)
 	  4 - test_stress (Failed)
+	  5 - test_baseline (Failed)
+	  6 - test_features (Failed)
 Errors while running CTest
 ```
 
@@ -199,19 +283,38 @@ Errors while running CTest
 ```text
 Test project <build>
     Start 1: test_timing
-1/1 Test #1: test_timing ......................***Failed    0.32 sec
+1/6 Test #1: test_timing ......................***Failed    0.46 sec
 origin empty after breeding turn: 0.8820
 FAIL tests/test_timing.c:111  layout[row][col] == d
 FAIL tests/test_timing.c:111  layout[row][col] == d
 test_timing: 38905 checks, 2 failed
 
+    Start 2: test_strategy
+2/6 Test #2: test_strategy ....................   Passed    0.87 sec
+    Start 3: test_input
+3/6 Test #3: test_input .......................   Passed    0.00 sec
+    Start 4: test_stress
+4/6 Test #4: test_stress ......................   Passed    2.02 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................***Failed    0.01 sec
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 1: first difference at turn 1
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 2: first difference at turn 1
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 3: first difference at turn 1
+test_baseline: 41 checks, 6 failed
 
-0% tests passed, 1 tests failed out of 1
+    Start 6: test_features
+6/6 Test #6: test_features ....................   Passed    0.08 sec
 
-Total Test time (real) =   0.32 sec
+67% tests passed, 2 tests failed out of 6
+
+Total Test time (real) =   3.45 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
+	  5 - test_baseline (Failed)
 Errors while running CTest
 ```
 
@@ -220,21 +323,39 @@ Errors while running CTest
 ```text
 Test project <build>
     Start 1: test_timing
-1/1 Test #1: test_timing ......................***Failed    0.32 sec
+1/6 Test #1: test_timing ......................***Failed    0.46 sec
 origin empty after breeding turn: 1.0000
 FAIL tests/test_timing.c:101  rate > 0.85 && rate < 0.90
 FAIL tests/test_timing.c:139  ady <= 1 && adx <= 1
 FAIL tests/test_timing.c:139  ady <= 1 && adx <= 1
-FAIL tests/test_timing.c:139  ady <= 1 && adx <= 1
 test_timing: 38905 checks, 1063 failed
 
+    Start 2: test_strategy
+2/6 Test #2: test_strategy ....................   Passed    0.60 sec
+    Start 3: test_input
+3/6 Test #3: test_input .......................   Passed    0.00 sec
+    Start 4: test_stress
+4/6 Test #4: test_stress ......................   Passed    2.02 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................***Failed    0.01 sec
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 1: first difference at turn 4
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 2: first difference at turn 4
+FAIL tests/test_baseline.c:47  got == sc->expected[turn]
+seed 6: first difference at turn 8
+test_baseline: 178 checks, 4 failed
 
-0% tests passed, 1 tests failed out of 1
+    Start 6: test_features
+6/6 Test #6: test_features ....................   Passed    0.09 sec
 
-Total Test time (real) =   0.32 sec
+67% tests passed, 2 tests failed out of 6
+
+Total Test time (real) =   3.19 sec
 
 The following tests FAILED:
 	  1 - test_timing (Failed)
+	  5 - test_baseline (Failed)
 Errors while running CTest
 ```
 
@@ -244,32 +365,32 @@ Errors while running CTest
 == 1. 26x80, status lines
 ----- terminal 26 rows x 80 cols
 [paused]
- 1| * C    * * **    ******* C   C      C      *    *   **    C   * **    ** **|
- 2|  *CCC * *****  * ***C***C   *** CC    ***   * *C *    * *CC CC  *       *C*C|
- 3| C C  C ** *     **  *C    *  **C       *C*    C  C     * C**   ****     C CCCC|
+ 1| * C    * * **    ******* C   !      !      *    *   **    C   * **    ** **|
+ 2|  *CC! * *****  * ***C***C   *** CC    ***   * *C *    * *CC CC  *       *C*C|
+ 3| C C  C ** *     **  *C    *  **C       *!*    C  C     * C**   ****     C CCCC|
  4|*   ** C**  * *    **C *   ***  *    C *      * *         * ****** *   *  CC|
  5|*C* * *  * * **     *CC C  ***  *       * *  *   **  C CC   C***** *C  *   C  *|
- 6|*C C   * CC    **         * **  *  *   *   *    * *  C   C ** **   C  **C   ** *|
- 7|*            ** * **        *    * * *          * **      **** *    * CC C  *C|
- 8|C   * * C     *  *******        *  C** **         * *C   **   C      *C*  C **|
- 9|CC  ***  CC     * *** ** **   *   *   * *CC   C   * * **  **   *        C ** *|
+ 6|*C C   * CC    **         * **  *  *   *   *    * *  C   C ** **   C  **!   ** *|
+ 7|*            ** * **        *    * * *          * **      **** *    * CC C  *!|
+ 8|C   * * C     *  *******        *  C** **         * *C   **   C      *C*  ! **|
+ 9|CC  ***  CC     * *** ** **   *   *   * *CC   !   * * **  **   *        C ** *|
 10| C* *   ******    **  *    * * *  C    *C**C    C * ** *  *** * * * **    C* *|
-11| ** **   ***C  *CC** *   ** *****C*  ***  C *   C   * *     **** ** *    C|
-12| *      *   CC CCCC***        * * * ****  C **C    CCC   C*CC******  * C    *C*|
-13|  *    *C* *  ****** ***   *   * **   * * C  **  C**      *** *  * *  **** *  C|
-14|       *   *    *   C***   *  * C **   * *   *    *   *  ****     C  *   ****C|
-15| *      *  C C  *   CC  *   C*   *   *  ***C *  ** C   *******    * ** C**** * C|
-16|  ** ****       **  C   **        * ***   **C*     * C CC*   *C C**** C  *   C *|
-17| ** **  ***C   *   *C *****    CC *  *     * C  C   * C  *  **C  *******   ** C|
-18|**** ** *            **  ** C  * *  * **   *C         CC   ** *  ***        *C|
-19|  *** *  **    *C   C  **  ***** *CC * *  *C   C   C C    * ** **** *C    **|
+11| ** **   ***!  *CC** *   ** *****C*  ***  ! *   C   * *     **** ** *    C|
+12| *      *   CC CCCC***        * * * ****  C **!    CCC   !*CC******  * C    *C*|
+13|  *    *!* *  ****** ***   *   * **   * * C  **  !**      *** *  * *  **** *  C|
+14|       *   *    *   !***   *  * ! **   * *   *    *   *  ****     !  *   ****C|
+15| *      *  ! !  *   C!  *   C*   *   *  ***C *  ** !   *******    * ** C**** * C|
+16|  ** ****       **  C   **        * ***   **C*     * C CC*   *C !**** C  *   C *|
+17| ** **  ***C   *   *C *****    !! *  *     * !  C   * !  *  **C  *******   ** C|
+18|**** ** *            **  ** C  * *  * **   *C         !C   ** *  ***        *C|
+19|  *** *  **    *C   C  **  ***** *C! * *  *C   C   C C    * ** **** *C    **|
 20|  * *    * **   *     ****** *   * C        ** **  C       ******  ***     * **|
 21|*   *  *  ******* C   * ****    **         *  C    **      C *  **        *|
 22| *  C   C * * C** *  **  **  ** *   CC        C    **** *      ***** **   ** **|
 23|    *C CC* * C    * * * *   *  ***   C     *         **  *  *  C******* * *|
 24|        *  *         * **   *  * C* *     * C      **       *  ** *** ** ****|
 25|Turn: 4  Producers (*): 624  Consumers (C): 172 [PAUSED]|
-26|q: quit   space: pause/resume   n: next step (while paused)|
+26|q:quit space:pause n:step p:add* c:addC  !:starving C  @:long-lived C|
 after n:
 Turn: 5  Producers (*): 579  Consumers (C): 193 [PAUSED]
 after i (ignored at 26 rows):
@@ -283,18 +404,18 @@ map rows=24 full rows=24 producers drawn=1920 cell(23,79)="*"
  2||
  3|Turn: 4|
  4|Producers (*): 1920|
- 5|Consumers (C): 0|
- 6|Seed: 1|
- 7||
- 8|i: back to map   q: quit|
+ 5|Consumers (C ! @): 0|
+ 6|  shown as !: 0|
+ 7|  shown as @: 0|
+ 8|Seed: 1|
  9||
-10||
-11||
-12||
+10|Legend:  * producer   C consumer|
+11|         ! starving consumer (dies next turn unless it eats)|
+12|         @ long-lived consumer (12 turns or more)|
 13||
-14||
-15||
-16||
+14|Keys:    p add producer   c add consumer|
+15|         space pause/resume   n next step (while paused)|
+16|         i back to map   q quit|
 17||
 18||
 19||
@@ -309,29 +430,29 @@ map rows=24 full rows=24 producers drawn=1920 cell(23,79)="*"
 ----- terminal 26 rows x 80 cols
 map rows=24 full rows=24 producers drawn=1920 cell(23,79)="*"
 Turn: 4  Producers (*): 1920  Consumers (C): 0
-q: quit   space: pause/resume   n: next step (while paused)
+q:quit space:pause n:step p:add* c:addC  !:starving C  @:long-lived C
 == 4. 24x80, ordinary run
 ----- terminal 24 rows x 80 cols
 [paused map]
- 1| * C    * * **    ******* C   C      C      *    *   **    C   * **    ** **|
- 2|  *CCC * *****  * ***C***C   *** CC    ***   * *C *    * *CC CC  *       *C*C|
- 3| C C  C ** *     **  *C    *  **C       *C*    C  C     * C**   ****     C CCCC|
+ 1| * C    * * **    ******* C   !      !      *    *   **    C   * **    ** **|
+ 2|  *CC! * *****  * ***C***C   *** CC    ***   * *C *    * *CC CC  *       *C*C|
+ 3| C C  C ** *     **  *C    *  **C       *!*    C  C     * C**   ****     C CCCC|
  4|*   ** C**  * *    **C *   ***  *    C *      * *         * ****** *   *  CC|
  5|*C* * *  * * **     *CC C  ***  *       * *  *   **  C CC   C***** *C  *   C  *|
- 6|*C C   * CC    **         * **  *  *   *   *    * *  C   C ** **   C  **C   ** *|
- 7|*            ** * **        *    * * *          * **      **** *    * CC C  *C|
- 8|C   * * C     *  *******        *  C** **         * *C   **   C      *C*  C **|
- 9|CC  ***  CC     * *** ** **   *   *   * *CC   C   * * **  **   *        C ** *|
+ 6|*C C   * CC    **         * **  *  *   *   *    * *  C   C ** **   C  **!   ** *|
+ 7|*            ** * **        *    * * *          * **      **** *    * CC C  *!|
+ 8|C   * * C     *  *******        *  C** **         * *C   **   C      *C*  ! **|
+ 9|CC  ***  CC     * *** ** **   *   *   * *CC   !   * * **  **   *        C ** *|
 10| C* *   ******    **  *    * * *  C    *C**C    C * ** *  *** * * * **    C* *|
-11| ** **   ***C  *CC** *   ** *****C*  ***  C *   C   * *     **** ** *    C|
-12| *      *   CC CCCC***        * * * ****  C **C    CCC   C*CC******  * C    *C*|
-13|  *    *C* *  ****** ***   *   * **   * * C  **  C**      *** *  * *  **** *  C|
-14|       *   *    *   C***   *  * C **   * *   *    *   *  ****     C  *   ****C|
-15| *      *  C C  *   CC  *   C*   *   *  ***C *  ** C   *******    * ** C**** * C|
-16|  ** ****       **  C   **        * ***   **C*     * C CC*   *C C**** C  *   C *|
-17| ** **  ***C   *   *C *****    CC *  *     * C  C   * C  *  **C  *******   ** C|
-18|**** ** *            **  ** C  * *  * **   *C         CC   ** *  ***        *C|
-19|  *** *  **    *C   C  **  ***** *CC * *  *C   C   C C    * ** **** *C    **|
+11| ** **   ***!  *CC** *   ** *****C*  ***  ! *   C   * *     **** ** *    C|
+12| *      *   CC CCCC***        * * * ****  C **!    CCC   !*CC******  * C    *C*|
+13|  *    *!* *  ****** ***   *   * **   * * C  **  !**      *** *  * *  **** *  C|
+14|       *   *    *   !***   *  * ! **   * *   *    *   *  ****     !  *   ****C|
+15| *      *  ! !  *   C!  *   C*   *   *  ***C *  ** !   *******    * ** C**** * C|
+16|  ** ****       **  C   **        * ***   **C*     * C CC*   *C !**** C  *   C *|
+17| ** **  ***C   *   *C *****    !! *  *     * !  C   * !  *  **C  *******   ** C|
+18|**** ** *            **  ** C  * *  * **   *C         !C   ** *  ***        *C|
+19|  *** *  **    *C   C  **  ***** *C! * *  *C   C   C C    * ** **** *C    **|
 20|  * *    * **   *     ****** *   * C        ** **  C       ******  ***     * **|
 21|*   *  *  ******* C   * ****    **         *  C    **      C *  **        *|
 22| *  C   C * * C** *  **  **  ** *   CC        C    **** *      ***** **   ** **|
@@ -470,6 +591,107 @@ EXIT=0
 22||
 23||
 24||
+== 8. 24x80, new symbols at turn 15
+----- terminal 24 rows x 80 cols
+[turn 15]
+ 1|    !! C!CCCCCCC!C! !!    ! C!       CC**** *!C CCCC    ! C !CCCCCCCCCC CCC|
+ 2| ! C!C@!!CCCCCCCC! !    ! !!     CC CC*C C**C! CC CCC C  ! C CCCCCCCCCC !  C*|
+ 3|    CCCC CCCC@C!! !   !!!   C  CC C*CCC C**C*   CCC CC      !CCCCCC!! C C     **|
+ 4|         CCCCC!!!   C     ! !! !  C!*C !** * C *CC  C !     C  CCCC !C    C    *|
+ 5|! C C !!!@CC! !C     C!! C!C !C!!CC    ****CCCC C CC! C!     CC!C!!! CC       CC|
+ 6|       C CCC C  !  C  !!! CC   CCCC  !   C***CCCC* C        C@!@ ! !!!C    !  !|
+ 7|   CC  !CC !  !      C!CC!! !CCC C!!!CCCCC!***C  CCC CC  !   C   !!! !*CC|
+ 8| C  C!   ! CC !      CCCC!  CCC! C! !   C  * *C! CCCC !             ! CC   C|
+ 9| C  CC   CC !      C C@CCC  C CCC! !!   C CC  * C !C!! !       !!!     ! !C!!!|
+10|   !   !!    C !  C  CCCCCCCC !!!C!  !C C    ! @ C  !           !  !C    C  C  !|
+11|!C   @!!  C !    ! CCC CC CCCCCC!C  !         C   C !! !         C! !     C C|
+12|!! C! C ! !       ! CCCCCCCCCCC !! C!!CC  C** C CC   C               !   ! C !C|
+13|!! CCCC! !!     ! ! CCCCCCC CCC!CCC@  C!C!  * ** C*CC C               !!!C!!  !C|
+14|CCCC CCC C         !  CCCCCCCCCCCC!CCC CC * **  CC                     C C!! !|
+15| CCC C C!C! !   !C C!!!C!CC C!CCCC* CC  CC C@  C!C   * !              !CCC !!CC|
+16|CC CCCCC!C       C !CCCCCCC  CCCCCCCCCC !   !  C  !  C!!!   ! !    ! !!CC!  CC**|
+17|CCCCC C@!CC     !! CC!!CCCCCCCC CCCCCC C !!  *C        !CC!          !CCCCC C!C*|
+18|*@CCC!CC C! !   ! CC! !CCCCCCCC*CCCCCC  !C CCC       !C! !C   !   C  !CC!CCC  **|
+19|***CC   C !! C!      ! ! C@CC C*CCCC CCCCCC      !  !  CC C !     ! !CC CCCCCC *|
+20|**C CCC!!C       CCCC!CCCC *CC****C CC CC  * *          CCCC!  !C!C CCCCCCCCC***|
+21|**CCCCCCCCCC  !  !    CCCCC**** **C   C C  *   C    *  C  CC     !CCCCCCCCC C***|
+22| *C*   C!           !!CCCCC****** CCC      CC        **C C@  CC  C CCCC**C@C****|
+23|**   C!C CC C   ! !    C CCC****   C       **C**  *   **CCC C ! !!CC  **C*******|
+24|    * C     ! *   !  C C CCC**  **C* *    C     C        *C*CC     C************|
+drawn: *=145 C=620 !=258 @=15  color codes=4
+[info panel]
+ 1|Information (paused)|
+ 2||
+ 3|Turn: 15|
+ 4|Producers (*): 145|
+ 5|Consumers (C ! @): 893|
+ 6|  shown as !: 258|
+ 7|  shown as @: 15|
+ 8|Seed: 1|
+ 9||
+10|Legend:  * producer   C consumer|
+11|         ! starving consumer (dies next turn unless it eats)|
+12|         @ long-lived consumer (12 turns or more)|
+13||
+14|Keys:    p add producer   c add consumer|
+15|         space pause/resume   n next step (while paused)|
+16|         i back to map   q quit|
+17||
+18||
+19||
+20||
+21||
+22||
+23||
+24||
+== 9. 24x80, terminal without colors (TERM=vt100)
+drawn: *=145 C=620 !=258 @=15  color codes=0
+== 10. add keys (24x80)
+----- terminal 24 rows x 80 cols
+Turn: 1
+Producers (*): 1
+Consumers (C ! @): 0
+after p p c:
+Turn: 1
+Producers (*): 3
+Consumers (C ! @): 1
+== 11. full map: add is ignored (24x80)
+----- terminal 24 rows x 80 cols
+Turn: 1
+Producers (*): 184
+Consumers (C ! @): 1736
+map occupied cells=1920
+----- terminal 24 rows x 80 cols
+[after p on a full map]
+ 1|Information (paused)|
+ 2||
+ 3|Turn: 1|
+ 4|Producers (*): 1920|
+ 5|Consumers (C ! @): 0|
+ 6|  shown as !: 0|
+ 7|  shown as @: 0|
+ 8|Seed: 1|
+ 9||
+10|Legend:  * producer   C consumer|
+11|         ! starving consumer (dies next turn unless it eats)|
+12|         @ long-lived consumer (12 turns or more)|
+13||
+14|Keys:    p add producer   c add consumer|
+15|         space pause/resume   n next step (while paused)|
+16|         i back to map   q quit|
+17||
+18|Map is full: nothing added.|
+19||
+20||
+21||
+22||
+23||
+24||
+map rows=24 full rows=24 producers drawn=1920 cell(23,79)="*"
+== 12. 26x80, key line and MAP FULL
+----- terminal 26 rows x 80 cols
+Turn: 1  Producers (*): 1920  Consumers (C): 0 [PAUSED] MAP FULL
+q:quit space:pause n:step p:add* c:addC  !:starving C  @:long-lived C
 ```
 
 ### 右下角寫入探針（24×80）
@@ -485,15 +707,19 @@ size 24x80 mvaddch=ERR mvinsch=OK
 ```text
 Test project D:/a/code-final-a/code-final-a/build
     Start 1: test_timing
-1/4 Test #1: test_timing ......................   Passed    0.12 sec
+1/6 Test #1: test_timing ......................   Passed    0.11 sec
     Start 2: test_strategy
-2/4 Test #2: test_strategy ....................   Passed    0.21 sec
+2/6 Test #2: test_strategy ....................   Passed    0.15 sec
     Start 3: test_input
-3/4 Test #3: test_input .......................   Passed    0.01 sec
+3/6 Test #3: test_input .......................   Passed    0.01 sec
     Start 4: test_stress
-4/4 Test #4: test_stress ......................   Passed    0.46 sec
-100% tests passed out of 4
-Total Test time (real) =   0.84 sec
+4/6 Test #4: test_stress ......................   Passed    0.40 sec
+    Start 5: test_baseline
+5/6 Test #5: test_baseline ....................   Passed    0.02 sec
+    Start 6: test_features
+6/6 Test #6: test_features ....................   Passed    0.02 sec
+100% tests passed out of 6
+Total Test time (real) =   0.76 sec
 Dump of file build\Release\ecosystem.exe
     USER32.dll
     KERNEL32.dll
@@ -502,7 +728,7 @@ Dump of file build\Release\ecosystem.exe
 
 ## 網頁版（`scripts/web_check.js`，Chromium）
 
-網頁版對應 commit `def896b0f86cab301758415885f8e573712820db`。
+網頁版對應 commit `45366364d2172776c827b4d6ef78af5dcc981b92`。
 
 ```text
 PASS  持續模擬模式預設關閉
@@ -519,6 +745,9 @@ PASS  屍體到期後消失  -> [0,0,0,0]
 PASS  繁殖回合先移動再繁殖（原位空著約 7/8）  -> {"rate":0.8845,"always2":true}
 PASS  單一生產者第 4、8、12 回合是 2、4、8  -> []
 PASS  養分格加速規則不變（age 加 2）  -> [2]
+PASS  存活 11 回合仍是圓形  -> {"lived":11,"square":false}
+PASS  存活 12 回合改為方形  -> {"lived":12,"square":true}
+PASS  圖例列出長壽消費者
 PASS  沒有 JavaScript 錯誤  -> []
 failed: 0
 ```
@@ -544,7 +773,16 @@ PASS  沒有 JavaScript 錯誤  -> []
 failed: 1
 ```
 
-### 同一腳本跑原始網頁（`teammate` 的 `index.html`）
+### 長壽消費者：修改前（新增檢查預期失敗）
+
+```text
+FAIL  存活 11 回合仍是圓形  -> {"lived":10,"square":false}
+FAIL  存活 12 回合改為方形  -> {"lived":11,"square":false}
+FAIL  圖例列出長壽消費者
+failed: 3
+```
+
+### 原始網頁（`teammate` 的 `index.html`，用步驟 12 時的腳本）
 
 ```text
 FAIL  持續模擬模式預設關閉
@@ -569,7 +807,8 @@ failed: 7
 
 - 介面在 Windows 上的實際行為（畫面、按鍵、中文顯示、視窗縮放、右下角那一格）。
 - 下載 artifact 後在另一台 Windows 電腦執行。
-- 同一種子在 Linux 與 Windows 的結果是否逐格相同。
+- 新功能在 Windows 主控台上的行為：顏色、`p`／`c` 按鍵、`!`／`@` 顯示。
+- 基準情境以外的種子在 Linux 與 Windows 是否逐格相同。
 - macOS。
 - 真人在實體終端機上操作（只用 tmux 偽終端機）。
 - 執行中調整終端機大小。
