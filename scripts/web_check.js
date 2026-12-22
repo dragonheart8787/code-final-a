@@ -69,6 +69,55 @@ function check(name, ok, detail) {
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
   await stepTo(16);
   check('屍體到期後消失', (await counts())[3] === 0 && (await drawn()) === 0, await counts());
+  // 生產者：每回合先移動（含繁殖回合），再嘗試繁殖。直接擺放單一生產者在中央。
+  await page.selectOption('#mode', 'base');
+  await apply(0, 0);
+  const origin = 12 * 80 + 40;
+  const moved = await page.evaluate((origin) => {
+    const trials = 2000;
+    let originEmpty = 0, always2 = true;
+    for (let k = 0; k < trials; k++) {
+      grid = Array(1920).fill(null);
+      grid[origin] = { type: 1, age: 3, hungry: 0, acted: false };
+      update();
+      if (grid.filter((a) => a && a.type === 1).length !== 2) always2 = false;
+      if (!grid[origin]) originEmpty++;
+    }
+    return { rate: originEmpty / trials, always2 };
+  }, origin);
+  // 親代移走後，新生者有 1/8 機率放回原位，所以原位空著的機率是 7/8；舊規則是 0。
+  check('繁殖回合先移動再繁殖（原位空著約 7/8）',
+    moved.always2 && moved.rate > 0.85 && moved.rate < 0.9, moved);
+
+  const series = await page.evaluate((origin) => {
+    const bad = [];
+    for (let k = 0; k < 50; k++) {
+      grid = Array(1920).fill(null);
+      grid[origin] = { type: 1, age: 0, hungry: 0, acted: false };
+      for (let t = 1; t <= 12; t++) {
+        update();
+        const n = grid.filter((a) => a && a.type === 1).length;
+        const want = t < 4 ? 1 : t < 8 ? 2 : t < 12 ? 4 : 8;
+        if (n !== want) bad.push([k, t, n]);
+      }
+    }
+    return bad.slice(0, 5);
+  }, origin);
+  check('單一生產者第 4、8、12 回合是 2、4、8', series.length === 0, series);
+
+  await page.selectOption('#mode', 'extended');
+  await page.fill('#decomposers', '0');
+  await apply(0, 0);
+  const boosted = await page.evaluate((origin) => {
+    grid = Array(1920).fill(null);
+    nutrients = Array(1920).fill(0);
+    grid[origin] = { type: 1, age: 0, hungry: 0, acted: false };
+    nutrients[origin] = 12;
+    update();
+    return grid.filter((a) => a && a.type === 1).map((a) => a.age);
+  }, origin);
+  check('養分格加速規則不變（age 加 2）', JSON.stringify(boosted) === '[2]', boosted);
+
   check('沒有 JavaScript 錯誤', errors.length === 0, errors);
 
   await browser.close();
