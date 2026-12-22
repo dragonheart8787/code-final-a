@@ -27,8 +27,8 @@ if(WIN32)
   target_link_libraries(ecosim_curses PUBLIC user32 advapi32 winmm)
   # 第三方原始碼的警告不列入本專案。
   if(MSVC)
-    # 取代（而不是附加）繼承來的 /W4，避免 MSVC 的 D9025 警告。
-    set_property(TARGET ecosim_curses PROPERTY COMPILE_OPTIONS /w)
+    # 用 /W0 取代繼承來的 /W4。用 /w 的話，MSVC 會回報 D9025 選項衝突警告。
+    set_property(TARGET ecosim_curses PROPERTY COMPILE_OPTIONS /W0)
   else()
     target_compile_options(ecosim_curses PRIVATE -w)
   endif()
