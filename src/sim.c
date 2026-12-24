@@ -17,6 +17,7 @@ int world_random(World *world, int n) {
 
 void world_clear(World *world, uint64_t seed) {
     memset(world->cell, 0, sizeof world->cell);
+    memset(world->lived, 0, sizeof world->lived);
     world->rng = seed;
 }
 
@@ -25,6 +26,7 @@ int world_populate(World *world, int producers, int consumers) {
         consumers > MAP_CELLS - producers)
         return 0;
     memset(world->cell, 0, sizeof world->cell);
+    memset(world->lived, 0, sizeof world->lived);
     int positions[MAP_CELLS];
     for (int i = 0; i < MAP_CELLS; i++) positions[i] = i;
     /* Fisher-Yates 洗牌，避免重複放在同一格。 */
@@ -71,6 +73,7 @@ int world_try_breed(World *world, int y, int x, Kind kind) {
     int ny, nx;
     if (!neighbor(world, y, x, EMPTY, &ny, &nx)) return 0;
     world->cell[ny][nx] = (Cell){kind, 0, 0, 1}; /* acted=1：下一回合才行動 */
+    world->lived[ny][nx] = 0;
     return 1;
 }
 
@@ -116,12 +119,14 @@ static void update_consumer(World *world, int y, int x) {
     Cell *current = &world->cell[y][x];
     Cell animal = *current;
     animal.acted = 1;
+    int lived = world->lived[y][x] + 1; /* 存活回合數要跟著消費者移動 */
     int ny, nx;
     int found = consumer_choose_target(world, y, x, &ny, &nx);
     if (found && world->cell[ny][nx].kind == PRODUCER) {
         /* 移到生產者的格子：吃掉牠，再嘗試繁殖。 */
         animal.hungry = 0;
         world->cell[ny][nx] = animal;
+        world->lived[ny][nx] = lived;
         *current = (Cell){0};
         world_try_breed(world, ny, nx, CONSUMER);
     } else if (animal.hungry >= CONSUMER_STARVE_TURN - 1) {
@@ -130,9 +135,11 @@ static void update_consumer(World *world, int y, int x) {
         animal.hungry++;
         if (found) {
             world->cell[ny][nx] = animal;
+            world->lived[ny][nx] = lived;
             *current = (Cell){0};
         } else {
             *current = animal;
+            world->lived[y][x] = lived;
         }
     }
 }
@@ -173,4 +180,32 @@ void stats_step(Stats *stats, World *world) {
     world_update(world);
     stats->turn++;
     record_peaks(stats, world);
+}
+
+char world_symbol(const World *world, int y, int x) {
+    const Cell *cell = &world->cell[y][x];
+    if (cell->kind == PRODUCER) return '*';
+    if (cell->kind != CONSUMER) return ' ';
+    if (cell->hungry >= CONSUMER_STARVE_TURN - 1) return '!'; /* 較急迫，優先顯示 */
+    if (world->lived[y][x] >= CONSUMER_VETERAN_TURNS) return '@';
+    return 'C';
+}
+
+int world_add_random(World *world, Kind kind) {
+    int empty[MAP_CELLS];
+    int count = 0;
+    for (int y = 0; y < MAP_ROWS; y++)
+        for (int x = 0; x < MAP_COLS; x++)
+            if (world->cell[y][x].kind == EMPTY) empty[count++] = y * MAP_COLS + x;
+    if (!count) return 0; /* 不取亂數，滿圖時按鍵不影響之後的結果 */
+    int p = empty[world_random(world, count)];
+    world->cell[p / MAP_COLS][p % MAP_COLS] = (Cell){kind, 0, 0, 0};
+    world->lived[p / MAP_COLS][p % MAP_COLS] = 0;
+    return 1;
+}
+
+int stats_add(Stats *stats, World *world, Kind kind) {
+    if (!world_add_random(world, kind)) return 0;
+    record_peaks(stats, world);
+    return 1;
 }

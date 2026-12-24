@@ -10,6 +10,7 @@
 
 #define PRODUCER_BREED_TURN 4  /* 生產者在第幾個回合嘗試繁殖 */
 #define CONSUMER_STARVE_TURN 4 /* 消費者第幾個回合仍沒吃到就死亡 */
+#define CONSUMER_VETERAN_TURNS 12 /* 消費者存活滿這麼多回合，顯示為長壽 */
 
 /* 八個方向，編號順序：
  *   0 1 2
@@ -32,6 +33,7 @@ typedef struct {
 typedef struct {
     Cell cell[MAP_ROWS][MAP_COLS]; /* 一格一個元素，所以一格最多一個生物 */
     uint64_t rng;                  /* 亂數產生器狀態 */
+    int lived[MAP_ROWS][MAP_COLS]; /* 該格消費者已存活的回合數（其他格不使用） */
 } World;
 
 /* 清空地圖並設定亂數種子。 */
@@ -65,6 +67,17 @@ void stats_step(Stats *stats, World *world);
 /* 在 (y, x) 周圍隨機一個空格放入新生的 kind。
  * 沒有空格時回傳 0，地圖不變。 */
 int world_try_breed(World *world, int y, int x, Kind kind);
+
+/* (y, x) 要顯示的符號：' ' 空格、'*' 生產者、'C' 消費者、
+ * '!' 快餓死（下一回合沒吃到就死）、'@' 長壽。快餓死優先於長壽。 */
+char world_symbol(const World *world, int y, int x);
+
+/* 在隨機空格加入一個生物，下一回合開始行動。
+ * 滿圖時回傳 0，地圖與亂數狀態都不變。 */
+int world_add_random(World *world, Kind kind);
+
+/* world_add_random，成功時同時更新最大族群。 */
+int stats_add(Stats *stats, World *world, Kind kind);
 
 /* 回傳 0 到 n-1 的亂數（n 必須大於 0）。 */
 int world_random(World *world, int n);

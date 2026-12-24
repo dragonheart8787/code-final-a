@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev/fix-from-teammate]
+    branches: [dev/fix-from-teammate, dev/advanced]
   pull_request:
 
 permissions:
