@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev/fix-from-teammate, dev/advanced]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: curses
+            flags: ""
+          - name: curses + ASan/UBSan
+            flags: "-DECOSIM_SANITIZE=ON"
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y libncurses-dev
+      - run: cmake -S . -B build ${{ matrix.flags }}
+      - run: cmake --build build
+      - name: Check that the curses program was built
+        run: test -x build/ecosystem
+      - run: ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows (core and tests, no curses)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -S . -B build -DECOSIM_WITH_CURSES=OFF
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
+
+  windows-ui:
+    name: Windows (curses interface, PDCurses)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -S . -B build -DECOSIM_WITH_CURSES=ON
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Check that the executable needs no extra runtime DLLs
+        shell: pwsh
+        run: |
+          $exe = "build/Release/ecosystem.exe"
+          if (-not (Test-Path $exe)) { throw "ecosystem.exe was not built" }
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          $deps = & $dumpbin /nologo /dependents $exe
+          $deps
+          if ($deps -match '(?i)(vcruntime|msvcp|ucrtbase|api-ms-win-crt|pdcurses).*\.dll') {
+            throw "unexpected runtime dependency"
+          }
+      - name: Start the program on a non-interactive path
+        shell: pwsh
+        run: |
+          & build/Release/ecosystem.exe not-a-seed
+          if ($LASTEXITCODE -ne 1) { throw "expected exit code 1, got $LASTEXITCODE" }
+          exit 0
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ecosim-windows
+          path: build/Release/ecosystem.exe
+          if-no-files-found: error

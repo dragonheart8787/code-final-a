@@ -36,3 +36,7 @@ Thumbs.db
 *.pem
 *.log
 chat_logs/
+
+# Local test output
+ecosystem
+*.tmp
