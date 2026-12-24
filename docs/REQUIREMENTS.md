@@ -25,8 +25,8 @@
 | 1-7 | 全部行動完才更新畫面 | `ui.c`：`main` 迴圈在 `stats_step` 回傳後才呼叫 `draw` | 無直接測試，只有程式結構可檢視 | **未驗證** |
 | 1-8a | 終端機介面使用 ncurses（Linux） | `ui.c`；`CMakeLists.txt`：`find_package(Curses)` | 本機與 CI 編譯；`pty_check` | 已驗證 |
 | 1-8b | 可用 PDCurses 編譯出 Windows 終端機程式 | `cmake/Curses.cmake`、`ui.c`、`console.c` | CI job「Windows (curses interface, PDCurses)」 | 已驗證 |
-| 1-8c | 介面在 Windows 上的實際行為（畫面、按鍵、中文、縮放） | 同上 | 無。CI 只啟動到參數錯誤就結束，沒有顯示 curses 畫面 | **未驗證** |
-| — | 真人在實體終端機上操作 | `ui.c` | 無 | **未驗證** |
+| 1-8c | 介面在 Windows 上的實際行為（畫面、按鍵、中文、縮放） | 同上 | 人工驗收（Windows Terminal，2026-12-24，見文末「人工驗收」）。CI 本身只啟動到參數錯誤就結束 | 已驗證（人工，只限 Windows Terminal） |
+| — | 真人在實體終端機上操作 | `ui.c` | 人工驗收：真人在 Windows Terminal 按鍵操作。Linux 終端機與 Windows 傳統主控台（conhost）沒有人工操作過 | 部分驗證（只有 Windows Terminal） |
 
 ## 3.2 八方向移動
 
@@ -67,12 +67,42 @@
 
 | 編號 | 功能 | 實作位置 | 對應測試 | Linux | Windows |
 |---|---|---|---|---|---|
-| A-1 | 快餓死的消費者顯示 `!` | `sim.c`：`world_symbol` | `features`：`symbols`、`starving_symbol_means_dies_next_turn`；`pty_check` 第 8 項 | 已驗證 | **未驗證** |
-| A-2 | 長壽消費者顯示 `@`（12 回合） | `sim.c`：`update_consumer`、`world_symbol` | `features`：`veteran_after_twelve_turns`、`newborn_is_not_veteran`；`pty_check` 第 8 項 | 已驗證 | **未驗證** |
-| A-3 | 按鍵在隨機空格加入生物，下一回合行動 | `sim.c`：`world_add_random`、`stats_add`；`ui.c`：`main` | `features`：`add_to_random_empty_cell`、`added_organism_acts_next_turn`、`adding_updates_peaks`；`pty_check` 第 10 項 | 已驗證 | **未驗證** |
-| A-4 | 滿圖時忽略並提示 | `sim.c`：`world_add_random`；`ui.c`：`draw`、`draw_info` | `features`：`add_on_full_map_is_ignored`；`pty_check` 第 11、12 項 | 已驗證 | **未驗證** |
-| A-5 | 有顏色時加顏色，無顏色靠符號 | `ui.c`：`init_colors`、`appearance` | `pty_check` 第 8 項（4 種顏色碼）、第 9 項（`TERM=vt100`，0 個顏色碼） | 已驗證 | **未驗證** |
-| A-6 | 列出按鍵與圖例，24×80 仍完整顯示地圖 | `ui.c`：`draw`、`draw_info` | `pty_check` 第 2、8、12 項 | 已驗證 | **未驗證** |
+| A-1 | 快餓死的消費者顯示 `!` | `sim.c`：`world_symbol` | `features`：`symbols`、`starving_symbol_means_dies_next_turn`；`pty_check` 第 8 項 | 已驗證 | 已驗證（人工：紅色 `!`） |
+| A-2 | 長壽消費者顯示 `@`（12 回合） | `sim.c`：`update_consumer`、`world_symbol` | `features`：`veteran_after_twelve_turns`、`newborn_is_not_veteran`；`pty_check` 第 8 項 | 已驗證 | 已驗證（人工：第 12 回合出現青色 `@`） |
+| A-3 | 按鍵在隨機空格加入生物，下一回合行動 | `sim.c`：`world_add_random`、`stats_add`；`ui.c`：`main` | `features`：`add_to_random_empty_cell`、`added_organism_acts_next_turn`、`adding_updates_peaks`；`pty_check` 第 10 項 | 已驗證 | 部分驗證（人工：`p`、`c` 各使數量加 1；「下一回合才行動」沒有人工觀察） |
+| A-4 | 滿圖時忽略並提示 | `sim.c`：`world_add_random`；`ui.c`：`draw`、`draw_info` | `features`：`add_on_full_map_is_ignored`；`pty_check` 第 11、12 項 | 已驗證 | 部分驗證（人工：只測 `p`，顯示 `MAP FULL`，數量維持 1920；`c` 與緊湊模式的面板提示沒有人工測） |
+| A-5 | 有顏色時加顏色，無顏色靠符號 | `ui.c`：`init_colors`、`appearance` | `pty_check` 第 8 項（4 種顏色碼）、第 9 項（`TERM=vt100`，0 個顏色碼） | 已驗證 | 部分驗證（人工：有顏色的 Windows Terminal 上 4 種顏色正確；沒有顏色時的行為沒有人工測） |
+| A-6 | 列出按鍵與圖例，24×80 仍完整顯示地圖 | `ui.c`：`draw`、`draw_info` | `pty_check` 第 2、8、12 項 | 已驗證 | 已驗證（人工：見下方；24 列整的邊界沒有單獨測，只測了 25 列） |
 | A-7 | 沒按加入鍵時結果與 `3ef97c0` 一致 | 全部核心 | `baseline`（8 組種子，含滿圖） | 已驗證 | 已驗證（CI 的 CTest，不含介面） |
 | A-8 | 網頁版長壽消費者符號與圖例 | `web/index.html` | `scripts/web_check.js`（本機 Chromium） | 已驗證 | 不適用 |
 
+
+## 人工驗收（Windows，2026-12-24）
+
+**環境**：Windows 11；`dev/advanced` 的 `f968296` 以 MSVC 19.51（Release、PDCurses）建置，`ctest` 6/6 通過；
+在 Windows Terminal（PowerShell 分頁）執行 `ecosystem.exe 42`。
+**做法**：按鍵與輸入全部由真人操作；每一項由另一方（Claude）對視窗截圖後判讀。這不是自動化腳本。
+這些結果只代表上述一台機器、一種終端機。
+
+| # | 項目 | 操作 | 觀察到的結果 | 結論 |
+|---|---|---|---|---|
+| 1 | 中文提示 | 啟動 | 顯示「請輸入生產者與消費者數量（例如 100 20；總數最多 1920）：」，無亂碼 | 通過 |
+| 2 | 完整地圖含右下角 | `1920 0` 填滿地圖 | 24 列 × 80 欄全部為 `*`，四角都有顯示，下方有狀態列與按鍵列 | 通過 |
+| 3 | 空白鍵／`n`／`q` | 空白鍵暫停；暫停時 `n` 單步；`q` 離開 | 暫停後兩次截圖相隔 3 秒以上，回合數不變（114）；按 `n` 三次後 117；`q` 後回到 PowerShell 提示字元 | 通過 |
+| 4 | `i` 面板 | 視窗 26 列以上按 `i`；縮到 25 列後按 `i` | 26 列以上按 `i` 沒有變化；25 列時狀態列消失、只剩地圖，按 `i` 出現 `Information (paused)` 面板，列出回合、數量、種子、圖例、按鍵 | 通過 |
+| 5 | 縮放視窗 | 拖曳視窗下緣 | 26 列：地圖＋兩行狀態列；25 列：只有完整 24 列地圖；少於 24 列：`Please resize terminal to at least 80x24.` | 通過（沒有測寬度小於 80 欄） |
+| 6 | `0 1` 滅絕畫面 | 輸入 `0 1` | `All organisms are extinct.`，滅絕回合 4，最大總族群 1、生產者 0、消費者 1，種子 42，並有 `r`／`q` 提示 | 通過 |
+| 7 | `1920 1` 與 `abc` 被拒絕 | 依序輸入 | `輸入錯誤：總數不可超過 1920。（第 1/5 次）`、`輸入錯誤：請輸入兩個整數。（第 2/5 次）`，並重新詢問；之後 `400 100` 被接受 | 通過 |
+| 8 | `p`／`c` | 暫停在第 0 回合時按 `p`、`c` 各一次 | 生產者 400→401、消費者 100→101，回合數仍為 0 | 通過 |
+| 9 | `!` 與 `@` 的顏色 | `400 100` 單步到第 7、12 回合 | `*` 綠、`C` 黃、`!` 紅、`@` 青；第 12 回合出現第一批 `@` | 通過 |
+| 10 | 滿圖按 `p` | `1920 0` 暫停後按 `p` | 狀態列顯示 `Producers (*): 1920 … [PAUSED] MAP FULL`，數量沒有增加 | 通過 |
+
+**沒有驗證的部分**（不算通過）：
+
+- `r` 重新開始；滿圖時按 `c`；緊湊模式（25 列以下）下滿圖按 `p` 的面板提示。
+- 視窗寬度小於 80 欄；剛好 24 列的視窗。
+- Windows 傳統主控台（conhost）、其他終端機、Linux 實體終端機、沒有顏色的終端機。
+- 「手動加入的生物下一回合才行動」「`!` 表示下一回合會死」只有自動測試，沒有人工逐回合觀察。
+- 持續模擬模式與網頁版。
+
+過程中一個記錄：第一次單步到第 7 回合而不是預期的第 3 回合，原因是操作者中途取消過暫停；之後單步 5 次對應 12 回合，結果一致，不是程式問題。
